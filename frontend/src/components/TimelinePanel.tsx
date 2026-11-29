@@ -380,7 +380,7 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
           {tracks.map((track) => (
             <div key={track.id} className="relative flex items-stretch" style={{ height: trackH }}>
               <div
-                className="sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r border-studio-700/60 bg-studio-950/95 px-1"
+                className="sticky left-0 z-40 flex shrink-0 items-center gap-1 border-r border-studio-700/60 bg-studio-950/95 px-1"
                 style={{ width: LABEL_W }}
               >
                 <span className="text-[10px]">{track.icon}</span>
