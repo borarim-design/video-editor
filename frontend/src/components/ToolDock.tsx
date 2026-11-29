@@ -84,7 +84,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
         <ClipSheet onClose={close} onOpenTransition={() => setSheet('transition')} />
       ) : null}
       {sheet === 'anim' && clip ? (
-        <div className="border-t border-studio-700/80 bg-studio-850/95 px-3 py-2">
+        <div className="mx-auto w-full max-w-[640px] border-t border-studio-700/80 bg-studio-850/95 px-3 py-2">
           <div className="flex items-center">
             <span className="text-[12px] font-bold text-studio-100">클립 등장 애니메이션</span>
             <button
@@ -124,7 +124,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
       {sheet === 'export' ? <ExportSheet onClose={close} /> : null}
 
       {clip ? (
-        <div className="flex items-center gap-1 overflow-x-auto border-t border-studio-700/80 bg-studio-900/95 px-2 py-1.5 scroll-thin">
+        <div className="mx-auto flex w-full max-w-[560px] items-center gap-1 overflow-x-auto border-t border-studio-700/80 bg-studio-900/95 px-2 py-1.5 scroll-thin">
           <span className="shrink-0 rounded bg-neon/20 px-1.5 py-0.5 text-[9px] font-bold text-neon-soft">
             {(slot?.index ?? 0) + 1}번 클립
           </span>
@@ -198,7 +198,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
       ) : null}
 
       <nav
-        className="grid grid-cols-7 gap-0.5 border-t border-studio-700/80 bg-studio-950/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5"
+        className="mx-auto grid w-full max-w-[560px] grid-cols-7 gap-0.5 border-t border-studio-700/80 bg-studio-950/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5"
         data-testid="tool-dock"
       >
         {TOOLS.map((tool) => (

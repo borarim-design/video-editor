@@ -13,7 +13,7 @@ export function SheetShell({
 }) {
   return (
     <div className="border-t border-studio-700/80 bg-studio-850/95 backdrop-blur">
-      <div className="flex items-center gap-2 px-3 py-1.5">
+      <div className="mx-auto flex w-full max-w-[640px] items-center gap-2 px-3 py-1.5">
         <h2 className="text-[12px] font-bold text-studio-100">{title}</h2>
         {right}
         <button
@@ -25,7 +25,7 @@ export function SheetShell({
           ✕
         </button>
       </div>
-      <div className="max-h-[38dvh] space-y-2.5 overflow-y-auto px-3 pb-3 scroll-thin">{children}</div>
+      <div className="mx-auto max-h-[38dvh] w-full max-w-[640px] space-y-2.5 overflow-y-auto px-3 pb-3 scroll-thin">{children}</div>
     </div>
   );
 }
