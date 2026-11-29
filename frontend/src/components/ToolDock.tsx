@@ -1,6 +1,8 @@
 import { useEditor } from '../editor/EditorContext';
 import { ANIM_PRESETS } from '../engine/ease';
 import { TimelineEditor, layoutSlots } from '../engine/timeline';
+import { blockRange, trimBlock, type BlockKind, type TrimEdge } from '../engine/trim';
+import { formatTime } from '../lib/format';
 import { MediaSheet, StickerSheet, AudioSheet } from './sheets/MediaSheet';
 import { TextSheet } from './sheets/TextSheet';
 import { MaskSheet } from './sheets/MaskSheet';
@@ -32,9 +34,96 @@ const TOOLS: { id: Exclude<SheetId, null | 'clip' | 'transition' | 'export' | 'a
   { id: 'audio', label: '오디오', icon: '🎵' },
 ];
 
+const KIND_LABEL: Record<BlockKind, string> = {
+  clip: '영상 클립',
+  text: '자막',
+  mask: '모자이크',
+  sticker: '스티커',
+  audio: '오디오',
+};
+
+/**
+ * 선택한 블록의 구간을 보여 주고 0.2초씩 미세 조절한다.
+ * 손가락 드래그(타임라인 손잡이)가 어려울 때 쓰는 보조 수단 — 같은 계산
+ * (`engine/trim`)을 쓴다.
+ */
+function TrimBar() {
+  const {
+    project,
+    setProject,
+    selectedClipId,
+    selectedTextId,
+    selectedMaskId,
+    selectedStickerId,
+    selectedAudioId,
+    showToast,
+  } = useEditor();
+
+  const target: { kind: BlockKind; id: string } | null = selectedClipId
+    ? { kind: 'clip', id: selectedClipId }
+    : selectedTextId
+      ? { kind: 'text', id: selectedTextId }
+      : selectedMaskId
+        ? { kind: 'mask', id: selectedMaskId }
+        : selectedStickerId
+          ? { kind: 'sticker', id: selectedStickerId }
+          : selectedAudioId
+            ? { kind: 'audio', id: selectedAudioId }
+            : null;
+  if (!target) return null;
+  const range = blockRange(project, target.kind, target.id);
+  if (!range) return null;
+
+  const nudge = (edge: TrimEdge, delta: number) => {
+    const next = trimBlock(project, target.kind, target.id, edge, delta);
+    if (next === project) {
+      showToast('더는 조절할 수 없어요', 'error');
+      return;
+    }
+    setProject(() => next);
+  };
+
+  const btn =
+    'grid h-6 w-7 shrink-0 place-items-center rounded-md border border-studio-600 bg-studio-800/70 text-[11px] font-bold leading-none text-studio-200';
+
+  return (
+    <div
+      data-testid="trim-bar"
+      className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-t border-studio-700/80 bg-studio-900/95 px-2 py-1 scroll-thin"
+    >
+      <span className="shrink-0 rounded bg-neon-amber/15 px-1 py-0.5 text-[9px] font-bold text-neon-amber">
+        {KIND_LABEL[target.kind]}
+      </span>
+      <span data-testid="trim-range" className="shrink-0 font-mono text-[10px] tabular-nums text-studio-300">
+        {formatTime(range.start)} – {formatTime(range.end)}
+      </span>
+      <span className="ml-auto flex shrink-0 items-center gap-0.5">
+        <span className="text-[9px] font-semibold text-studio-400">시작</span>
+        <button type="button" aria-label="시작 0.2초 앞으로" data-testid="trim-start-minus" onClick={() => nudge('start', -0.2)} className={btn}>
+          −
+        </button>
+        <button type="button" aria-label="시작 0.2초 뒤로" data-testid="trim-start-plus" onClick={() => nudge('start', 0.2)} className={btn}>
+          +
+        </button>
+      </span>
+      <span className="flex shrink-0 items-center gap-0.5">
+        <span className="text-[9px] font-semibold text-studio-400">끝</span>
+        <button type="button" aria-label="끝 0.2초 앞으로" data-testid="trim-end-minus" onClick={() => nudge('end', -0.2)} className={btn}>
+          −
+        </button>
+        <button type="button" aria-label="끝 0.2초 뒤로" data-testid="trim-end-plus" onClick={() => nudge('end', 0.2)} className={btn}>
+          +
+        </button>
+      </span>
+    </div>
+  );
+}
+
 /**
  * 하단 컨텍스트 툴바 + 컴팩트 편집 시트.
- * 기본은 7개 도구, 클립을 고르면 그 클립의 동작(분할·속도·애니메이션…)으로 바뀐다.
+ *
+ * 시트가 열려 있으면 이 덕 전체가 남은 높이를 채우고(`flex-1 min-h-0`),
+ * 시트 본문만 안에서 스크롤된다 — 그래서 위쪽 프리뷰는 절대 밀리지 않는다.
  */
 export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: SheetId) => void }) {
   const {
@@ -48,16 +137,15 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
     selectedStickerId,
     getTime,
     showToast,
-    duration,
   } = useEditor();
 
   const editor = new TimelineEditor(project.fps);
   const slot = layoutSlots(project.clips).find((s) => s.clip.id === selectedClipId) ?? null;
   const clip = slot?.clip ?? null;
 
-  const anySelection = Boolean(selectedClipId || selectedTextId || selectedMaskId || selectedAudioId || selectedStickerId);
   const close = () => setSheet(null);
   const toggle = (id: SheetId) => setSheet(sheet === id ? null : id);
+  const open = sheet !== null;
 
   const quickSplit = () => {
     if (!slot) return;
@@ -70,61 +158,65 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
     showToast('분할했어요');
   };
 
+  const anySelection = Boolean(selectedClipId || selectedTextId || selectedMaskId || selectedAudioId || selectedStickerId);
+
   return (
-    <div className="shrink-0">
-      {sheet === 'media' ? <MediaSheet onClose={close} /> : null}
-      {sheet === 'text' ? <TextSheet onClose={close} /> : null}
-      {sheet === 'hook' ? <TextSheet onClose={close} hookMode /> : null}
-      {sheet === 'mask' ? <MaskSheet onClose={close} /> : null}
-      {sheet === 'look' ? <LookSheet onClose={close} /> : null}
-      {sheet === 'transition' ? <TransitionSheet onClose={close} /> : null}
-      {sheet === 'sticker' ? <StickerSheet onClose={close} /> : null}
-      {sheet === 'audio' ? <AudioSheet onClose={close} /> : null}
-      {sheet === 'clip' ? (
-        <ClipSheet onClose={close} onOpenTransition={() => setSheet('transition')} />
-      ) : null}
-      {sheet === 'anim' && clip ? (
-        <div className="mx-auto w-full max-w-[640px] border-t border-studio-700/80 bg-studio-850/95 px-3 py-2">
-          <div className="flex items-center">
-            <span className="text-[12px] font-bold text-studio-100">클립 등장 애니메이션</span>
-            <button
-              type="button"
-              onClick={close}
-              aria-label="닫기"
-              className="ml-auto grid h-6 w-6 place-items-center rounded-full border border-studio-600 text-[11px] text-studio-300"
-            >
-              ✕
-            </button>
-          </div>
-          <div className="mt-1.5 grid grid-cols-4 gap-1">
-            {ANIM_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() =>
-                  setProject((prev) => ({
-                    ...prev,
-                    clips: prev.clips.map((c) =>
-                      c.id === clip.id ? { ...c, anim: { ...c.anim, preset: preset.id } } : c,
-                    ),
-                  }))
-                }
-                className={`rounded-lg border px-1 py-1.5 text-[10px] font-semibold ${
-                  clip.anim.preset === preset.id
-                    ? 'border-neon bg-neon/20 text-white'
-                    : 'border-studio-600 text-studio-300'
-                }`}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
+    <div className={open ? 'flex min-h-0 flex-1 flex-col bg-studio-900' : 'shrink-0 bg-studio-900'}>
+      {open ? (
+        <div data-testid="sheet-area" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {sheet === 'media' ? <MediaSheet onClose={close} /> : null}
+          {sheet === 'text' ? <TextSheet onClose={close} /> : null}
+          {sheet === 'hook' ? <TextSheet onClose={close} hookMode /> : null}
+          {sheet === 'mask' ? <MaskSheet onClose={close} /> : null}
+          {sheet === 'look' ? <LookSheet onClose={close} /> : null}
+          {sheet === 'transition' ? <TransitionSheet onClose={close} /> : null}
+          {sheet === 'sticker' ? <StickerSheet onClose={close} /> : null}
+          {sheet === 'audio' ? <AudioSheet onClose={close} /> : null}
+          {sheet === 'clip' ? <ClipSheet onClose={close} onOpenTransition={() => setSheet('transition')} /> : null}
+          {sheet === 'anim' && clip ? (
+            <div className="min-h-0 flex-1 overflow-y-auto border-t border-studio-700/80 bg-studio-850/95 px-3 py-2 scroll-thin">
+              <div className="mx-auto flex w-full max-w-[640px] items-center">
+                <span className="text-[12px] font-bold text-studio-100">클립 등장 애니메이션</span>
+                <button
+                  type="button"
+                  onClick={close}
+                  aria-label="닫기"
+                  className="ml-auto grid h-6 w-6 place-items-center rounded-full border border-studio-600 text-[11px] text-studio-300"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="mx-auto mt-1.5 grid w-full max-w-[640px] grid-cols-4 gap-1">
+                {ANIM_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() =>
+                      setProject((prev) => ({
+                        ...prev,
+                        clips: prev.clips.map((c) =>
+                          c.id === clip.id ? { ...c, anim: { ...c.anim, preset: preset.id } } : c,
+                        ),
+                      }))
+                    }
+                    className={`rounded-lg border px-1 py-1.5 text-[10px] font-semibold ${
+                      clip.anim.preset === preset.id
+                        ? 'border-neon bg-neon/20 text-white'
+                        : 'border-studio-600 text-studio-300'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {sheet === 'export' ? <ExportSheet onClose={close} /> : null}
         </div>
       ) : null}
-      {sheet === 'export' ? <ExportSheet onClose={close} /> : null}
 
-      {clip ? (
-        <div className="mx-auto flex w-full max-w-[560px] items-center gap-1 overflow-x-auto border-t border-studio-700/80 bg-studio-900/95 px-2 py-1.5 scroll-thin">
+      {clip && !open ? (
+        <div className="flex w-full shrink-0 items-center gap-1 overflow-x-auto border-t border-studio-700/80 bg-studio-900/95 px-2 py-1.5 scroll-thin">
           <span className="shrink-0 rounded bg-neon/20 px-1.5 py-0.5 text-[9px] font-bold text-neon-soft">
             {(slot?.index ?? 0) + 1}번 클립
           </span>
@@ -197,8 +289,11 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
         </div>
       ) : null}
 
+      {/* 시트가 닫혀 있을 때만: 선택 블록의 구간 + 0.2초 미세 조절 */}
+      {!open && anySelection ? <TrimBar /> : null}
+
       <nav
-        className="mx-auto grid w-full max-w-[560px] grid-cols-7 gap-0.5 border-t border-studio-700/80 bg-studio-950/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5"
+        className="mx-auto grid w-full max-w-[560px] shrink-0 grid-cols-7 gap-0.5 border-t border-studio-700/80 bg-studio-950/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5"
         data-testid="tool-dock"
       >
         {TOOLS.map((tool) => (
@@ -216,12 +311,6 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
           </button>
         ))}
       </nav>
-
-      {!anySelection && project.clips.length > 0 && sheet === null ? (
-        <p className="bg-studio-950/95 px-3 pb-1 text-center text-[9px] text-studio-500">
-          {duration.toFixed(1)}초 · 클립을 탭하면 분할·속도·트랜지션 메뉴가 열려요
-        </p>
-      ) : null}
     </div>
   );
 }

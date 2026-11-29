@@ -140,9 +140,39 @@
 }
 
 /*
- * 모바일 미리보기: 화면 높이와 폭 중 먼저 닿는 쪽에 맞춰 비율을 유지한다.
- * 상단에 고정(sticky)된 채로 아래 패널을 스크롤할 수 있도록 최대 34vh 로 묶는다.
+ * 미리보기 높이 — 화면 높이에 맞춘 고정 높이.
+ * 페이지는 절대 스크롤되지 않으므로(100dvh 락), 이 높이가 곧 프리뷰가 차지하는
+ * 자리다. 편집 패널이 열려도 줄어들지 않는다.
  */
+.preview-box {
+  height: clamp(176px, 38dvh, 340px);
+}
+
+.preview-box-compact {
+  height: clamp(132px, 28dvh, 250px);
+}
+
+@media (max-height: 700px) {
+  .preview-box {
+    height: clamp(140px, 30dvh, 260px);
+  }
+
+  .preview-box-compact {
+    height: clamp(120px, 24dvh, 210px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .preview-box {
+    height: clamp(260px, 46dvh, 460px);
+  }
+
+  .preview-box-compact {
+    height: clamp(220px, 38dvh, 380px);
+  }
+}
+
+/* 옛 클래스(다른 화면이 참조할 수 있어 남겨 둔다) */
 .preview-fit {
   height: min(34vh, calc((100vw - 1.5rem) * var(--preview-ar, 1)));
   width: auto;

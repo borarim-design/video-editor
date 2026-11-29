@@ -8,8 +8,10 @@ import { formatTime } from '../lib/format';
 /**
  * 상단 고정 프리뷰 스테이지.
  *
- * 스크롤해도 사라지지 않도록 부모 안에서 sticky 로 붙고, 캔버스는 재생
- * 시계를 직접 구독해 그린다(React 상태를 초당 60번 바꾸지 않는다).
+ * 바깥 페이지는 절대 스크롤되지 않는다(100dvh 락 레이아웃). 이 스테이지는
+ * `shrink-0` 으로 화면 위쪽에 붙박이고, 아래 편집 패널(자막·모자이크·필터…)을
+ * 열어도 프리뷰 높이는 그대로다 — 그래서 무엇을 고치는지 보면서 편집할 수 있다.
+ * 캔버스는 재생 시계를 직접 구독해 그린다(React 상태를 초당 60번 바꾸지 않는다).
  * 모자이크 박스는 캔버스 위에서 손가락으로 옮기고 늘릴 수 있다.
  */
 type DragMode =
@@ -19,7 +21,7 @@ type DragMode =
   | { kind: 'sticker-move'; stickerId: string; startX: number; startY: number; base: { x: number; y: number } }
   | null;
 
-export function PreviewStage() {
+export function PreviewStage({ compact = false }: { compact?: boolean }) {
   const {
     project,
     pool,
@@ -274,9 +276,15 @@ export function PreviewStage() {
   const empty = project.clips.length === 0;
 
   return (
-    <section className="sticky top-0 z-20 bg-studio-900/95 backdrop-blur supports-[backdrop-filter]:bg-studio-900/80">
-      <div className="flex items-center justify-center px-3 pt-2">
-        <div className="relative flex max-h-[34dvh] items-center justify-center overflow-hidden rounded-xl bg-black">
+    <section
+      data-testid="preview-stage"
+      className="min-w-0 shrink-0 bg-studio-900/95 backdrop-blur supports-[backdrop-filter]:bg-studio-900/80"
+    >
+      <div
+        data-testid="preview-box"
+        className={`flex items-center justify-center px-3 pt-2 ${compact ? 'preview-box-compact' : 'preview-box'}`}
+      >
+        <div className="relative flex h-full w-fit max-w-full items-center justify-center overflow-hidden rounded-xl bg-black">
           <canvas
             ref={canvasRef}
             data-testid="preview-canvas"
@@ -284,9 +292,9 @@ export function PreviewStage() {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            className="block touch-none"
+            className="block max-h-full max-w-full touch-none"
             style={{
-              maxHeight: '34dvh',
+              maxHeight: '100%',
               maxWidth: 'min(100%, 520px)',
               aspectRatio: `${geo.outW} / ${geo.outH}`,
               width: 'auto',
@@ -345,7 +353,7 @@ export function PreviewStage() {
           </button>
         </span>
       </div>
-      {empty ? null : (
+      {empty || compact ? null : (
         <p className="px-3 pb-1 text-[10px] leading-tight text-studio-400">
           자막·모자이크를 누르면 여기서 손가락으로 옮기고 늘릴 수 있어요.
         </p>

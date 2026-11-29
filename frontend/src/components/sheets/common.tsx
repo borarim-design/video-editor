@@ -12,8 +12,11 @@ export function SheetShell({
   right?: ReactNode;
 }) {
   return (
-    <div className="border-t border-studio-700/80 bg-studio-850/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-[640px] items-center gap-2 px-3 py-1.5">
+    <div
+      data-testid="sheet"
+      className="flex min-h-0 flex-1 flex-col border-t border-studio-700/80 bg-studio-850/95 backdrop-blur"
+    >
+      <div className="mx-auto flex w-full max-w-[640px] shrink-0 items-center gap-2 px-3 py-1.5">
         <h2 className="text-[12px] font-bold text-studio-100">{title}</h2>
         {right}
         <button
@@ -25,7 +28,10 @@ export function SheetShell({
           ✕
         </button>
       </div>
-      <div className="mx-auto max-h-[38dvh] w-full max-w-[640px] space-y-2.5 overflow-y-auto px-3 pb-3 scroll-thin">{children}</div>
+      {/* 시트 본문만 안에서 스크롤된다 — 위쪽 프리뷰는 고정. */}
+      <div className="mx-auto min-h-0 w-full max-w-[640px] flex-1 space-y-2.5 overflow-y-auto px-3 pb-3 scroll-thin">
+        {children}
+      </div>
     </div>
   );
 }
@@ -39,20 +45,26 @@ export function Chips<T extends string>({
   options,
   onChange,
   cols,
+  scroll,
 }: {
   value: T;
   options: { id: T; label: string }[];
   onChange: (v: T) => void;
   cols?: number;
+  /** 한 줄 가로 스크롤 칩 — 키보드가 올라와도 시트가 길어지지 않는다 */
+  scroll?: boolean;
 }) {
   return (
-    <div className={cols ? `grid gap-1` : 'flex flex-wrap gap-1'} style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` } : undefined}>
+    <div
+      className={scroll ? 'flex gap-1 overflow-x-auto pb-0.5 scroll-thin' : cols ? 'grid gap-1' : 'flex flex-wrap gap-1'}
+      style={!scroll && cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` } : undefined}
+    >
       {options.map((opt) => (
         <button
           key={opt.id}
           type="button"
           onClick={() => onChange(opt.id)}
-          className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+          className={`${scroll ? 'shrink-0 whitespace-nowrap' : ''} rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
             value === opt.id
               ? 'border-neon bg-neon/20 text-white'
               : 'border-studio-600 bg-studio-800/60 text-studio-300'

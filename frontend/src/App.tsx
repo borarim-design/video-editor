@@ -21,34 +21,66 @@ function Toast() {
   );
 }
 
+/**
+ * iOS Safari 주소창·키보드까지 반영한 실제 보이는 높이.
+ * 100dvh 만으로는 키보드가 올라올 때 레이아웃이 줄지 않아 프리뷰가 가려진다.
+ */
+function useVisibleHeight() {
+  useEffect(() => {
+    const apply = () => {
+      const vv = window.visualViewport;
+      const next = Math.round(vv?.height ?? window.innerHeight);
+      if (next > 240) document.documentElement.style.setProperty('--app-h', `${next}px`);
+    };
+    apply();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', apply);
+    vv?.addEventListener('scroll', apply);
+    window.addEventListener('orientationchange', apply);
+    window.addEventListener('resize', apply);
+    return () => {
+      vv?.removeEventListener('resize', apply);
+      vv?.removeEventListener('scroll', apply);
+      window.removeEventListener('orientationchange', apply);
+      window.removeEventListener('resize', apply);
+    };
+  }, []);
+}
+
 function Workspace() {
   const [sheet, setSheet] = useState<SheetId>(null);
-  const { project, duration } = useEditor();
+  useVisibleHeight();
 
   useEffect(() => {
     void ensureFontsLoaded();
   }, []);
 
-  return (
-    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-studio-900 text-studio-100">
-      <TopBar onExport={() => setSheet('export')} />
+  const open = sheet !== null;
 
-      <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
-        <PreviewStage />
-        <section className="space-y-1 px-3 py-2 text-[10px] leading-relaxed text-studio-400">
-          <p className="text-[11px] font-semibold text-studio-300">
-            {project.clips.length ? `${project.clips.length}개 클립 · ${duration.toFixed(1)}초 편집 중` : '캡컷 스타일 모바일 영상 편집'}
-          </p>
-          <p>
-            · 영상은 <b className="text-studio-200">여러 개를 한 번에</b> 골라 이어 붙일 수 있어요.
-            <br />· 모자이크는 블러↔픽셀 강도 0~100%, 키를 찍으면 움직이는 얼굴을 따라가요.
-            <br />· 편집은 기기 안에서만, 완성본은 “비디오 저장”으로 사진 앱에 바로 넣을 수 있어요.
-          </p>
-        </section>
+  /* 높이 잠금 레이아웃:
+     TopBar + 프리뷰는 화면 위쪽에 붙박이고, 아래 영역만 남은 높이를 나눠 쓴다.
+     어떤 편집 패널(자막·후킹·모자이크·필터·스티커·오디오)을 열어도 프리뷰는
+     줄어들지도, 화면 밖으로 밀리지도 않는다. */
+  return (
+    <div
+      className="grid w-full overflow-hidden bg-studio-900 text-studio-100"
+      style={{
+        height: 'var(--app-h, 100dvh)',
+        gridTemplateRows: 'auto auto minmax(0, 1fr)',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+      }}
+    >
+      <TopBar onExport={() => setSheet('export')} />
+      <PreviewStage compact={open} />
+
+      <div className="flex min-h-0 min-w-0 flex-col">
+        {/* 패널이 닫혀 있을 때는 남는 높이를 프리뷰와 타임라인 사이에 둔다
+            (타임라인은 늘 하단 툴바 바로 위). 패널을 열면 그 자리를 패널이 쓴다. */}
+        {open ? null : <div className="min-h-0 flex-1" />}
+        <TimelinePanel compact={open} />
+        <ToolDock sheet={sheet} setSheet={setSheet} />
       </div>
 
-      <TimelinePanel />
-      <ToolDock sheet={sheet} setSheet={setSheet} />
       <Toast />
     </div>
   );

@@ -3,7 +3,7 @@ import { useEditor } from '../../editor/EditorContext';
 import { ANIM_PRESETS, DEFAULT_ANIM, type AnimSpec } from '../../engine/ease';
 import type { TextDoc } from '../../engine/timeline';
 import { FONT_CATALOG } from '../../lib/font-catalog';
-import { ensureFont } from '../../lib/fonts';
+import { ensureFont, fontFamilyName } from '../../lib/fonts';
 import { DEFAULT_HOOK, DEFAULT_STYLE, PRESETS } from '../../lib/presets';
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, ColorRow, Label, RangeRow, SheetShell } from './common';
@@ -74,34 +74,29 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
         </span>
       }
     >
-      <div className="flex gap-1">
-        <ActionButton tone="primary" onClick={add} testId={hookMode ? 'hook-add' : 'text-add'}>
-          {hookMode ? '🔥 후킹 타이틀 얹기' : '＋ 자막 얹기'}
-        </ActionButton>
-        {list.length > 1 ? (
-          <span className="self-center text-[10px] text-studio-400">이 트랙에 {list.length}개</span>
-        ) : null}
+      {/* 얹기 + 이 트랙의 자막 목록을 한 줄로 — 입력창이 최대한 위에 오게 */}
+      <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scroll-thin">
+        <span className="shrink-0">
+          <ActionButton tone="primary" onClick={add} testId={hookMode ? 'hook-add' : 'text-add'}>
+            {hookMode ? '🔥 후킹 얹기' : '＋ 자막 얹기'}
+          </ActionButton>
+        </span>
+        {list.map((text) => (
+          <button
+            key={text.id}
+            type="button"
+            onClick={() => {
+              setSelectedTextId(text.id);
+              seek(text.start + 0.05);
+            }}
+            className={`shrink-0 whitespace-nowrap rounded-lg border px-2 py-1 text-[10px] ${
+              selected?.id === text.id ? 'border-neon bg-neon/15 text-white' : 'border-studio-600 text-studio-300'
+            }`}
+          >
+            {text.text.slice(0, 12) || '(빈 자막)'}
+          </button>
+        ))}
       </div>
-
-      {list.length ? (
-        <div className="flex gap-1 overflow-x-auto scroll-thin">
-          {list.map((text) => (
-            <button
-              key={text.id}
-              type="button"
-              onClick={() => {
-                setSelectedTextId(text.id);
-                seek(text.start + 0.05);
-              }}
-              className={`shrink-0 rounded-lg border px-2 py-1 text-[10px] ${
-                selected?.id === text.id ? 'border-neon bg-neon/15 text-white' : 'border-studio-600 text-studio-300'
-              }`}
-            >
-              {text.text.slice(0, 12) || '(빈 자막)'}
-            </button>
-          ))}
-        </div>
-      ) : null}
 
       {selected ? (
         <div className="space-y-2">
@@ -111,58 +106,62 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
             onChange={(event) => patch(selected.id, { text: event.target.value }, false)}
             rows={2}
             placeholder={hookMode ? '첫 3초를 잡는 한 줄' : '자막 내용'}
-            className="field resize-none text-sm"
+            className="field max-h-[64px] resize-none py-1.5 text-sm leading-snug"
           />
 
           <div>
             <Label>스타일</Label>
             <div className="mt-1">
-              <Chips
-                value={selected.preset}
-                options={STYLE_PRESETS}
-                onChange={(v) => patch(selected.id, { preset: v })}
-                cols={3}
-              />
+              <Chips value={selected.preset} options={STYLE_PRESETS} onChange={(v) => patch(selected.id, { preset: v })} scroll />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block space-y-1">
-              <Label>폰트</Label>
-              <select
-                value={selected.font}
-                onChange={(event) => {
-                  const family = FONT_CATALOG.find((f) => f.id === event.target.value);
-                  const weight = family?.defaultWeight ?? 'regular';
-                  void ensureFont(event.target.value, weight).then(() => showToast('폰트를 불러왔어요'));
-                  patch(selected.id, { font: event.target.value, weight });
-                }}
-                className="field"
-              >
-                {FONT_CATALOG.map((family) => (
-                  <option key={family.id} value={family.id}>
-                    {family.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="space-y-1">
-              <Label>색</Label>
-              <div className="flex gap-1">
-                <input
-                  type="color"
-                  value={selected.color}
-                  onChange={(event) => patch(selected.id, { color: event.target.value }, false)}
-                  className="h-9 w-1/2"
-                />
-                <input
-                  type="color"
-                  value={selected.accent}
-                  onChange={(event) => patch(selected.id, { accent: event.target.value }, false)}
-                  className="h-9 w-1/2"
-                />
-              </div>
+          {/* 폰트는 그 폰트의 글씨로 보이는 가로 스크롤 칩 — 키보드가 올라와도 한 줄 */}
+          <div>
+            <Label>폰트</Label>
+            <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5 scroll-thin">
+              {FONT_CATALOG.map((family) => (
+                <button
+                  key={family.id}
+                  type="button"
+                  onClick={() => {
+                    const weight = family.defaultWeight;
+                    void ensureFont(family.id, weight).then(() => showToast(`${family.name} 폰트를 불러왔어요`));
+                    patch(selected.id, { font: family.id, weight });
+                  }}
+                  className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13px] ${
+                    selected.font === family.id
+                      ? 'border-neon bg-neon/20 text-white'
+                      : 'border-studio-600 bg-studio-800/60 text-studio-200'
+                  }`}
+                  style={{ fontFamily: `"${fontFamilyName(family.id, family.defaultWeight)}", sans-serif` }}
+                >
+                  {family.name}
+                </button>
+              ))}
             </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Label>색</Label>
+            <label className="flex items-center gap-1 text-[10px] text-studio-300">
+              글자
+              <input
+                type="color"
+                value={selected.color}
+                onChange={(event) => patch(selected.id, { color: event.target.value }, false)}
+                className="h-7 w-9"
+              />
+            </label>
+            <label className="flex items-center gap-1 text-[10px] text-studio-300">
+              포인트
+              <input
+                type="color"
+                value={selected.accent}
+                onChange={(event) => patch(selected.id, { accent: event.target.value }, false)}
+                className="h-7 w-9"
+              />
+            </label>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -214,7 +213,7 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
                     anim: { ...(selected.anim as AnimSpec), preset: v, loopAmount: selected.anim.loopAmount || 0.06 },
                   })
                 }
-                cols={4}
+                scroll
               />
             </div>
             {selected.anim.preset !== 'none' ? (
