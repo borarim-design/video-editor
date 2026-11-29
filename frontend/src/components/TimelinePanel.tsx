@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { requestThumbnail, thumbnailTimes } from '../engine/thumbnails';
 import { useEditor } from '../editor/EditorContext';
 import { layoutSlots, totalDuration } from '../engine/timeline';
 import { TRANSITIONS } from '../engine/timeline';
@@ -12,6 +13,35 @@ import type { ClipDoc, MaskDoc, TextDoc } from '../engine/timeline';
  */
 
 const TRACK_H = 34;
+
+/** 클립 블록 배경의 프레임 썸네일 스트립(캡컷처럼 실제 영상 프레임이 보인다). */
+function ClipThumbs({ src, sourceStart, length }: { src: string; sourceStart: number; length: number }) {
+  const [urls, setUrls] = useState<(string | null)[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const times = thumbnailTimes(sourceStart, length, 320);
+    void Promise.all(times.map((t) => requestThumbnail(src, t))).then((list) => {
+      if (alive) setUrls(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [src, sourceStart, length]);
+
+  if (!urls.length) return null;
+  return (
+    <div className="pointer-events-none absolute inset-0 flex overflow-hidden opacity-90" aria-hidden>
+      {urls.map((url, index) =>
+        url ? (
+          <img key={index} src={url} alt="" className="h-full flex-1 object-cover" draggable={false} />
+        ) : (
+          <span key={index} className="h-full flex-1 bg-white/10" />
+        ),
+      )}
+      <span className="absolute inset-0 bg-black/25" />
+    </div>
+  );
+}
 const LABEL_W = 46;
 
 const TRACK_META = [
@@ -251,7 +281,8 @@ export function TimelinePanel() {
                             onPointerUp={onBlockUp}
                             className="h-full w-3 shrink-0 cursor-ew-resize bg-black/30"
                           />
-                          <div className="pointer-events-none flex min-w-0 flex-1 flex-col px-1 leading-tight">
+                          <ClipThumbs src={slot.clip.srcUrl} sourceStart={slot.sourceStart} length={slot.duration} />
+                          <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col px-1 leading-tight">
                             <span className="truncate text-[9px] font-semibold text-white">
                               {slot.index + 1}. {slot.clip.name.replace(/\.[^.]+$/, '')}
                             </span>

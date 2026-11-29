@@ -16,6 +16,7 @@ type DragMode =
   | { kind: 'mask-move'; maskId: string; startX: number; startY: number; base: { x: number; y: number; w: number; h: number } }
   | { kind: 'mask-resize'; maskId: string; startX: number; startY: number; base: { x: number; y: number; w: number; h: number } }
   | { kind: 'text-move'; textId: string; startX: number; startY: number; base: { x: number; y: number } }
+  | { kind: 'sticker-move'; stickerId: string; startX: number; startY: number; base: { x: number; y: number } }
   | null;
 
 export function PreviewStage() {
@@ -161,6 +162,25 @@ export function PreviewStage() {
         return;
       }
 
+      // 스티커(사진) 선택 — 중심과 크기로 대략 판정
+      for (const sticker of [...project.stickers].reverse()) {
+        const hx = sticker.width / 2;
+        const hy = (sticker.width * (project.sourceWidth || 1080)) / 2 / (project.sourceHeight || 1920);
+        if (Math.abs(nx - sticker.x) <= hx && Math.abs(ny - sticker.y) <= Math.max(hy, hx * 0.5)) {
+          setSelectedStickerId(sticker.id);
+          setSelectedMaskId(null);
+          setSelectedTextId(null);
+          dragRef.current = {
+            kind: 'sticker-move',
+            stickerId: sticker.id,
+            startX: nx,
+            startY: ny,
+            base: { x: sticker.x, y: sticker.y },
+          };
+          return;
+        }
+      }
+
       // 텍스트(자막) 선택 — y 위치로 대략 판정
       const activeTexts = project.texts.filter((text) => t >= text.start - 1e-6 && t <= text.end + 1e-6);
       for (const text of activeTexts) {
@@ -184,7 +204,7 @@ export function PreviewStage() {
       setSelectedStickerId(null);
       dragRef.current = null;
     },
-    [getTime, toNorm, project.masks, project.texts, selectedMaskId, setSelectedMaskId, setSelectedTextId, setSelectedStickerId, setSelectedClipId],
+    [getTime, toNorm, project.masks, project.texts, project.stickers, project.sourceWidth, project.sourceHeight, selectedMaskId, setSelectedMaskId, setSelectedTextId, setSelectedStickerId, setSelectedClipId],
   );
 
   const onPointerMove = useCallback(
@@ -205,6 +225,18 @@ export function PreviewStage() {
         const w = Math.min(1 - drag.base.x, Math.max(0.04, drag.base.w + dx));
         const h = Math.min(1 - drag.base.y, Math.max(0.04, drag.base.h + dy));
         setDraft({ x: drag.base.x, y: drag.base.y, w, h });
+      } else if (drag.kind === 'sticker-move') {
+        const nextX = Math.min(1.05, Math.max(-0.05, drag.base.x + dx));
+        const nextY = Math.min(1.05, Math.max(-0.05, drag.base.y + dy));
+        setProject(
+          (prev) => ({
+            ...prev,
+            stickers: prev.stickers.map((item) =>
+              item.id === drag.stickerId ? { ...item, x: nextX, y: nextY } : item,
+            ),
+          }),
+          { history: false },
+        );
       } else if (drag.kind === 'text-move') {
         const nextY = Math.min(0.94, Math.max(0.06, drag.base.y + dy));
         const nextX = Math.min(0.9, Math.max(0.1, drag.base.x + dx));
