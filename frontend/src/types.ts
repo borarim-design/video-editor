@@ -592,6 +592,8 @@ export interface EditSpec {
 export interface FontFamily {
   id: string;
   name: string;
+  /** CSS·캔버스에서 쓰는 실제 패밀리 이름 — 카드뉴스 저장본과 공유한다. */
+  family: string;
   category: string;
   description: string;
   sample: string;
