@@ -34,6 +34,8 @@ let loading: Promise<FontFamily[]> | null = null;
 const loadingFamilies = new Map<string, Promise<void>>();
 
 function loadFamily(family: FontFamily, onlyWeight?: string): Promise<void> {
+  // Node(엔진 회귀 테스트·SSR)에는 FontFace 가 없다 — 조용히 건너뛴다.
+  if (typeof document === 'undefined' || typeof FontFace === 'undefined') return Promise.resolve();
   const key = `${family.id}:${onlyWeight ?? '*'}`;
   const cached = loadingFamilies.get(key);
   if (cached) return cached;

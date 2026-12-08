@@ -11,8 +11,10 @@
  */
 import { outputGeometry, type Geometry } from '../lib/layout';
 import { drawSubtitles, drawHook } from '../lib/preview';
-import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_STYLE, HOOK_PRESETS } from '../lib/presets';
+import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS } from '../lib/presets';
 import { drawStickers } from '../lib/stickers';
+import { drawBubbleStickers } from '../lib/bubbles';
+import { drawFrames, drawOverlays } from '../lib/widgets';
 import type { Cue, HookTitle, ImageSticker, SubtitleStyle } from '../types';
 import {
   type Animation,
@@ -31,6 +33,7 @@ import {
   type TextDoc,
   locateTime,
   layoutSlots,
+  totalDuration,
   visibleSlotsAt,
 } from './timeline';
 
@@ -252,6 +255,10 @@ function styleFor(text: TextDoc): SubtitleStyle {
     strokeWidth: text.strokeWidth,
     boxColor: text.boxColor,
     boxOpacity: text.boxOpacity,
+    hollow: text.hollow ?? false,
+    glow: text.glow ?? 0,
+    shadow: text.shadow ?? DEFAULT_STYLE.shadow,
+    boxTail: text.boxTail ?? 'none',
   };
 }
 
@@ -286,6 +293,8 @@ function hookFor(text: TextDoc): HookTitle {
     strokeWidth: text.strokeWidth,
     boxColor: text.boxColor,
     boxOpacity: text.boxOpacity,
+    hollow: text.hollow ?? merged.hollow ?? false,
+    glow: text.glow ?? merged.glow ?? 0,
     speedLines: { ...(merged.speedLines ?? DEFAULT_HOOK.speedLines) },
     decor: {
       ...decor,
@@ -469,6 +478,13 @@ export function renderFrame(opts: RenderOptions): RenderReport {
     drawStickers(ctx, stickers, W, H, { t, selectedId: null });
   }
 
+  // 말풍선 스티커 — 사진 스티커 위, 글자 아래(붙인 스티커 감성)
+  drawBubbleStickers(ctx, project.bubbles, W, H, { t });
+
+  // 감성 위젯(뷰파인더·날짜 카드·장소 카드)
+  const overlays = project.overlays ?? DEFAULT_OVERLAYS;
+  drawOverlays(ctx, overlays, W, H);
+
   // 텍스트(자막 · 후킹 타이틀)
   drawTexts(ctx, project, t, W, H);
 
@@ -476,6 +492,9 @@ export function renderFrame(opts: RenderOptions): RenderReport {
   drawVignette(ctx, W, H, grade.vignette);
   const frameIndex = Math.round(t * (project.fps || 30));
   drawGrain(ctx, W, H, grade.grain, frameIndex);
+
+  // 프레임 장식(브라우저 창 · 픽셀 테두리 · 민트 진행 바) — 맨 위에 얹어 액자 안 영상처럼
+  drawFrames(ctx, overlays, W, H, t, totalDuration(project.clips));
 
   // 편집 가이드
   if (opts.guides) {

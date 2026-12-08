@@ -4,6 +4,7 @@ import { probeVideoFile } from '../../engine/media';
 import { makeClip, layoutSlots, type AudioDoc, type ClipDoc, type SourceDoc } from '../../engine/timeline';
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, Label, RangeRow, SheetShell } from './common';
+import { BubbleEditor } from './BubbleEditor';
 import { STICKER_FRAMES } from '../../lib/presets';
 
 /** 영상 추가 — 여러 개를 한 번에 고르면 타임라인에 차례로 붙는다. */
@@ -208,7 +209,6 @@ export function StickerSheet({ onClose }: { onClose: () => void }) {
       ) : (
         <p className="text-[11px] text-studio-400">PNG·JPG 를 얹으면 영상 위에 합성돼요.</p>
       )}
-
       {selected ? (
         <div className="space-y-2 rounded-lg border border-studio-700 bg-studio-900/60 p-2">
           <RangeRow label="크기" value={selected.width} min={0.1} max={0.9} step={0.01} onChange={(v) => patch(selected.id, { width: v })} />
@@ -244,6 +244,9 @@ export function StickerSheet({ onClose }: { onClose: () => void }) {
           </ActionButton>
         </div>
       ) : null}
+
+      <div className="h-px w-full bg-studio-700/70" />
+      <BubbleEditor />
     </SheetShell>
   );
 }

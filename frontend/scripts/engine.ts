@@ -21,6 +21,18 @@ import { buildDraftPlan, applyDraftToProject } from '../src/lib/draft';
 import { rankCandidates } from '../src/lib/candidates';
 import { makeSnapshot, parseSnapshotFile, relinkSnapshot, snapshotToJson } from '../src/lib/project-store';
 import { BUILTIN_PRESETS, presetFromReference } from '../src/lib/style-presets';
+import {
+  BUBBLE_COLORS,
+  BUBBLE_SHAPES,
+  BUBBLE_TAILS,
+  bubbleMetrics,
+  estimateBubbleSize,
+  isLightColor,
+  newBubble,
+} from '../src/lib/bubbles';
+import { DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from '../src/lib/presets';
+import { hookTextPatch, subtitleTextPatch } from '../src/lib/hook-presets';
+import type { TextDoc } from '../src/engine/timeline';
 import type { SourceDoc } from '../src/engine/timeline';
 
 let passed = 0;
@@ -644,6 +656,162 @@ test('프로젝트 재열기: 현재 열려 있는 같은 원본으로 참조를
   assert.equal(empty.missing.length, 1);
   assert.equal(empty.missing[0].name, 'a.mp4');
   assert.equal(empty.doc.clips[0].srcUrl, '');
+});
+
+// ---------------------------------------------------------------- 말풍선 스티커
+function sampleText(patch: Partial<TextDoc> = {}): TextDoc {
+  return {
+    id: 't-demo',
+    text: '말풍선 자막',
+    start: 0,
+    end: 3,
+    x: 0.5,
+    y: 0.78,
+    fontSize: 7,
+    font: 'pretendard',
+    weight: 'bold',
+    color: '#FFFFFF',
+    accent: '#FFE14D',
+    strokeColor: '#000000',
+    strokeWidth: 0.1,
+    boxOpacity: 0,
+    boxColor: '#000000',
+    preset: 'highlight',
+    anim: { ...DEFAULT_ANIM },
+    hook: false,
+    ...patch,
+  };
+}
+
+test('말풍선: 모양 6 · 색 9 · 꼬리 9 조합이 모두 값을 갖고 기본값이 imessage/bottom 이다', () => {
+  assert.equal(BUBBLE_SHAPES.length, 6);
+  assert.equal(BUBBLE_COLORS.length, 9);
+  assert.equal(BUBBLE_TAILS.length, 9);
+  const bubble = newBubble('b1');
+  assert.equal(bubble.shape, 'imessage');
+  assert.equal(bubble.tail, 'bottom');
+  assert.ok(bubble.size > 0 && bubble.size <= 14);
+  assert.ok(bubble.x > 0 && bubble.x < 1 && bubble.y > 0 && bubble.y < 1);
+  assert.equal(bubble.start, null, '기본은 영상 전체');
+});
+
+test('말풍선: 여백·꼬리 크기가 글자 크기에 비례하고 모양마다 다르다', () => {
+  for (const kind of BUBBLE_SHAPES) {
+    const small = bubbleMetrics(kind, 20);
+    const big = bubbleMetrics(kind, 60);
+    assert.ok(small.padX > 0 && small.padY > 0);
+    assert.ok(small.tailBase > 0 && small.tailLen > 0);
+    assert.ok(big.padX > small.padX, `${kind}: 글자가 커지면 여백도 커진다`);
+    assert.ok(big.tailLen > small.tailLen);
+  }
+  const radii = new Set(BUBBLE_SHAPES.map((kind) => bubbleMetrics(kind, 40).radius));
+  assert.ok(radii.size >= 4, '모양마다 둥글기가 달라야 한다');
+});
+
+test('말풍선: 예상 크기가 캔버스 밖으로 나가지 않는다', () => {
+  for (const shape of BUBBLE_SHAPES) {
+    const bubble = { ...newBubble('b2'), shape, text: '조금 긴 말풍선 문구입니다' };
+    const { w, h } = estimateBubbleSize(bubble, 1080, 1920);
+    assert.ok(w <= 1080 && h <= 1920, `${shape}: ${w}x${h}`);
+  }
+});
+
+test('말풍선: 바탕 밝기 판정이 검정·카톡옐로우에서 뒤집히지 않는다', () => {
+  assert.equal(isLightColor('#FFFFFF'), true);
+  assert.equal(isLightColor('#141414'), false);
+  assert.equal(isLightColor('#FEE500'), true);
+  assert.equal(isLightColor('#0A84FF'), false);
+});
+
+test('자막 프리셋: 빈속 3D·네온 글로우·말풍선이 TextDoc 필드로 내려온다', () => {
+  const base = sampleText();
+  const hollowDef = PRESETS.find((p) => p.id === 'hollow-3d')!;
+  const glowDef = PRESETS.find((p) => p.id === 'glow-soft')!;
+  const bubbleDef = PRESETS.find((p) => p.id === 'cut-bubble')!;
+  assert.ok(hollowDef && glowDef && bubbleDef, '세 프리셋이 목록에 있어야 한다');
+
+  const hollow = subtitleTextPatch(hollowDef, base);
+  assert.equal(hollow.hollow, true);
+  assert.ok((hollow.strokeWidth ?? 0) > 0.02, '빈속은 외곽선이 있어야 보인다');
+  assert.ok((hollow.shadow ?? 0) > 0.1, '깊은 그림자');
+
+  const glow = subtitleTextPatch(glowDef, base);
+  assert.ok((glow.glow ?? 0) > 0.5);
+  assert.equal(glow.hollow, false);
+  assert.ok((glow.strokeWidth ?? 0) === 0, '글로우는 외곽선 없이');
+
+  const bubble = subtitleTextPatch(bubbleDef, base);
+  assert.equal(bubble.boxTail, 'bottom');
+  assert.ok((bubble.boxOpacity ?? 0) > 0.9);
+  assert.equal(bubble.hollow, false);
+  assert.equal(bubble.preset, 'cut-bubble');
+
+  // 폰트·크기는 사용자가 고른 값을 지킨다(빈속/글로우는 폰트를 바꿔도 유지)
+  const keep = subtitleTextPatch(hollowDef, sampleText({ fontSize: 12, font: 'gmarket' }));
+  assert.ok(!('fontSize' in keep));
+});
+
+test('후킹 프리셋: 말풍선 카드·빈속·글로우 장식이 hookStyle 로 저장된다', () => {
+  const base = sampleText({ hook: true });
+  const bubbleDef = HOOK_PRESETS.find((p) => p.id === 'cut-bubble')!;
+  const hollowDef = HOOK_PRESETS.find((p) => p.id === 'cut-hollow')!;
+  const glowDef = HOOK_PRESETS.find((p) => p.id === 'cut-glow')!;
+  assert.ok(bubbleDef && hollowDef && glowDef, '세 타이틀 프리셋이 있어야 한다');
+
+  const bubble = hookTextPatch(bubbleDef, base, { keepText: true });
+  assert.ok(bubble.hookStyle?.decor?.bubbleTitle, '말풍선 카드 장식');
+  assert.equal(bubble.hookStyle?.decor?.bubbleTitle?.tail, 'bottom');
+  assert.equal(bubble.hookStyle?.decor?.tag?.tail, 'bottom-left');
+
+  const hollow = hookTextPatch(hollowDef, base, { keepText: true });
+  assert.equal(hollow.hookStyle?.hollow, true);
+  assert.ok((hollow.hookStyle?.strokeWidth ?? 0) > 0.02);
+
+  const glow = hookTextPatch(glowDef, base, { keepText: true });
+  assert.ok((glow.hookStyle?.glow ?? 0) > 0.5);
+  assert.equal(glow.hookStyle?.hollow, false);
+});
+
+test('프리셋 목록: 기존 ID 는 그대로 두고 새 프리셋만 더한다', () => {
+  const subtitleIds = PRESETS.map((p) => p.id);
+  for (const id of ['highlight', 'bounce', 'box', 'outline', 'jiggle', 'plain', 'cut-fill-outline', 'cut-lime', 'cut-clean', 'cut-white-label']) {
+    assert.ok(subtitleIds.includes(id as never), `자막 프리셋 ${id}`);
+  }
+  assert.ok(subtitleIds.includes('cut-bubble'));
+  assert.ok(subtitleIds.includes('hollow-3d'));
+  assert.ok(subtitleIds.includes('glow-soft'));
+
+  const hookIds = HOOK_PRESETS.map((p) => p.id);
+  for (const id of ['reviewming', 'vlog', 'blackbox', 'badge', 'pastel-bars', 'color-outline-badge', 'torn-paper', 'travel-bracket', 'cut-01', 'cut-01b', 'cut-02', 'cut-03', 'cut-04', 'cut-05']) {
+    assert.ok(hookIds.includes(id as never), `타이틀 프리셋 ${id}`);
+  }
+  for (const id of ['cut-bubble', 'cut-hollow', 'cut-glow']) assert.ok(hookIds.includes(id as never), id);
+  // 빠른 툴바는 cut- 접두어만 모아 보여 준다
+  assert.ok(HOOK_PRESETS.filter((p) => p.id.startsWith('cut-')).length >= 9);
+});
+
+test('프레임 장식: 브라우저·픽셀 프레임 기본값이 꺼진 상태로 있고 비율 값을 품는다', () => {
+  assert.equal(DEFAULT_OVERLAYS.browserFrame?.enabled, false);
+  assert.equal(DEFAULT_OVERLAYS.pixelFrame?.enabled, false);
+  assert.ok((DEFAULT_OVERLAYS.browserFrame?.radius ?? 0) > 0);
+  assert.ok((DEFAULT_OVERLAYS.pixelFrame?.thickness ?? 0) > 0);
+  assert.equal(DEFAULT_STYLE.boxTail, undefined, '기존 자막 기본값은 꼬리 없음');
+});
+
+test('프로젝트 스냅샷: 말풍선 스티커가 JSON 왕복에 살아남는다', async () => {
+  const base = emptyProject(1080, 1920);
+  const bubble = { ...newBubble('bb1'), text: '안녕', shape: 'comic' as const, style: 'coral' as const, tail: 'top-left' as const, rotate: -8 };
+  const project = { ...base, bubbles: [bubble] };
+  const snapshot = makeSnapshot(project, null);
+  assert.equal(snapshot.doc.bubbles?.length, 1);
+  const parsed = await parseSnapshotFile(
+    new File([snapshotToJson(snapshot)], 'bubble.modoovi.json', { type: 'application/json' }),
+  );
+  assert.equal(parsed.doc.bubbles?.[0].text, '안녕');
+  assert.equal(parsed.doc.bubbles?.[0].shape, 'comic');
+  assert.equal(parsed.doc.bubbles?.[0].style, 'coral');
+  assert.equal(parsed.doc.bubbles?.[0].tail, 'top-left');
+  assert.equal(parsed.doc.bubbles?.[0].rotate, -8);
 });
 
 void Promise.all(pending).then(() => {

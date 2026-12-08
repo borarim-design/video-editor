@@ -3,6 +3,7 @@ import { useEditor } from '../editor/EditorContext';
 import { outputGeometry } from '../lib/layout';
 import { renderFrame, maskAt } from '../engine/renderer';
 import { layoutSlots, visibleSlotsAt } from '../engine/timeline';
+import { bubbleBoxes } from '../lib/bubbles';
 import { formatTime } from '../lib/format';
 
 /**
@@ -18,6 +19,7 @@ type DragMode =
   | { kind: 'mask-move'; maskId: string; startX: number; startY: number; base: { x: number; y: number; w: number; h: number } }
   | { kind: 'mask-resize'; maskId: string; startX: number; startY: number; base: { x: number; y: number; w: number; h: number } }
   | { kind: 'text-move'; textId: string; startX: number; startY: number; base: { x: number; y: number } }
+  | { kind: 'bubble-move'; bubbleId: string; startX: number; startY: number; base: { x: number; y: number } }
   | { kind: 'sticker-move'; stickerId: string; startX: number; startY: number; base: { x: number; y: number } }
   | null;
 
@@ -37,6 +39,7 @@ export function PreviewStage({ compact = false }: { compact?: boolean }) {
     selectedTextId,
     setSelectedTextId,
     setSelectedStickerId,
+    setSelectedBubbleId,
     setSelectedClipId,
     duration,
     setProject,
@@ -165,6 +168,28 @@ export function PreviewStage({ compact = false }: { compact?: boolean }) {
         return;
       }
 
+      // 스티커(말풍선) 선택 — 마지막으로 그린 프레임의 실제 박스로 판정
+      const boxes = bubbleBoxes();
+      for (const bubble of [...(project.bubbles ?? [])].reverse()) {
+        const box = boxes.get(bubble.id);
+        if (!box) continue;
+        if (nx >= box.x - 0.01 && nx <= box.x + box.w + 0.01 && ny >= box.y - 0.01 && ny <= box.y + box.h + 0.01) {
+          setSelectedBubbleId(bubble.id);
+          setSelectedStickerId(null);
+          setSelectedMaskId(null);
+          setSelectedTextId(null);
+          setSelectedClipId(null);
+          dragRef.current = {
+            kind: 'bubble-move',
+            bubbleId: bubble.id,
+            startX: nx,
+            startY: ny,
+            base: { x: bubble.x, y: bubble.y },
+          };
+          return;
+        }
+      }
+
       // 스티커(사진) 선택 — 중심과 크기로 대략 판정
       for (const sticker of [...project.stickers].reverse()) {
         const hx = sticker.width / 2;
@@ -205,9 +230,10 @@ export function PreviewStage({ compact = false }: { compact?: boolean }) {
       setSelectedMaskId(null);
       setSelectedTextId(null);
       setSelectedStickerId(null);
+      setSelectedBubbleId(null);
       dragRef.current = null;
     },
-    [getTime, toNorm, project.masks, project.texts, project.stickers, project.sourceWidth, project.sourceHeight, selectedMaskId, setSelectedMaskId, setSelectedTextId, setSelectedStickerId, setSelectedClipId],
+    [getTime, toNorm, project.masks, project.texts, project.stickers, project.bubbles, project.sourceWidth, project.sourceHeight, selectedMaskId, setSelectedMaskId, setSelectedTextId, setSelectedStickerId, setSelectedBubbleId, setSelectedClipId],
   );
 
   const onPointerMove = useCallback(
@@ -228,6 +254,18 @@ export function PreviewStage({ compact = false }: { compact?: boolean }) {
         const w = Math.min(1 - drag.base.x, Math.max(0.04, drag.base.w + dx));
         const h = Math.min(1 - drag.base.y, Math.max(0.04, drag.base.h + dy));
         setDraft({ x: drag.base.x, y: drag.base.y, w, h });
+      } else if (drag.kind === 'bubble-move') {
+        const nextX = Math.min(1.02, Math.max(-0.02, drag.base.x + dx));
+        const nextY = Math.min(1.02, Math.max(-0.02, drag.base.y + dy));
+        setProject(
+          (prev) => ({
+            ...prev,
+            bubbles: (prev.bubbles ?? []).map((item) =>
+              item.id === drag.bubbleId ? { ...item, x: nextX, y: nextY } : item,
+            ),
+          }),
+          { history: false },
+        );
       } else if (drag.kind === 'sticker-move') {
         const nextX = Math.min(1.05, Math.max(-0.05, drag.base.x + dx));
         const nextY = Math.min(1.05, Math.max(-0.05, drag.base.y + dy));

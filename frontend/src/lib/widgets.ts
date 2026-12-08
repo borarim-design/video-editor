@@ -4,7 +4,15 @@
  * 모두 순수 Canvas 드로잉이라 미리보기와 MediaRecorder 내보내기 결과가 같다.
  * 크기는 출력 캔버스의 짧은 변(S) 기준으로 잡아 9:16·3:4·16:9 어디서든 비슷해 보이게 한다.
  */
-import type { DateCardOverlay, OverlayState, PlaceCardOverlay, ViewfinderOverlay } from '../types';
+import type {
+  BrowserFrameOverlay,
+  DateCardOverlay,
+  OverlayState,
+  PixelFrameOverlay,
+  PlaceCardOverlay,
+  ProgressBarOverlay,
+  ViewfinderOverlay,
+} from '../types';
 import { fontFamilyName } from './fonts';
 
 const SANS = (weight: 'regular' | 'bold' | 'extrabold' = 'bold') =>
@@ -51,6 +59,174 @@ export function drawOverlays(
   if (overlays.viewfinder.enabled) drawViewfinder(ctx, overlays.viewfinder, W, H);
   if (overlays.dateCard.enabled) drawDateCard(ctx, overlays.dateCard, W, H);
   if (overlays.placeCard.enabled) drawPlaceCard(ctx, overlays.placeCard, W, H);
+}
+
+/**
+ * 프레임 장식(브라우저 창 · 레트로 픽셀 테두리) — 글자 위에 마지막으로 얹어
+ * 프레임 안에 영상이 들어온 느낌을 만든다. 크기는 모두 출력 캔버스의 짧은 변(S)
+ * 기준이라 9:16 · 4:5 · 1:1 · 16:9 어디서든 같은 비율로 보인다.
+ */
+export function drawFrames(
+  ctx: CanvasRenderingContext2D,
+  overlays: OverlayState,
+  W: number,
+  H: number,
+  t = 0,
+  total = 0,
+): void {
+  if (overlays.browserFrame?.enabled) drawBrowserFrame(ctx, overlays.browserFrame, W, H);
+  if (overlays.pixelFrame?.enabled) drawPixelFrame(ctx, overlays.pixelFrame, W, H);
+  if (overlays.progressBar?.enabled) drawProgressBar(ctx, overlays.progressBar, W, H, t, total);
+}
+
+/** 하단 진행 바 — 크리에이터 민트 박스 템플릿의 민트 바. 영상이 흐른 만큼 채워진다. */
+function drawProgressBar(
+  ctx: CanvasRenderingContext2D,
+  cfg: ProgressBarOverlay,
+  W: number,
+  H: number,
+  t: number,
+  total: number,
+): void {
+  const S = Math.min(W, H);
+  const h = Math.max(4, Math.round(S * Math.max(0.004, Math.min(0.06, cfg.thickness))));
+  const margin = Math.round(S * 0.045);
+  const w = Math.max(8, W - margin * 2);
+  const y = H - margin - h;
+  const f = total > 0.01 ? Math.max(0, Math.min(1, t / total)) : 0;
+  const border = cfg.border ? Math.max(1, S * 0.0035) : 0;
+
+  ctx.save();
+  if (cfg.track && cfg.track !== 'none') {
+    ctx.fillStyle = cfg.track;
+    ctx.fillRect(margin, y, w, h);
+  }
+  ctx.fillStyle = cfg.color || '#00F5D4';
+  ctx.fillRect(margin, y, Math.max(0, w * f), h);
+  if (border > 0) {
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = border;
+    ctx.strokeRect(margin + border / 2, y + border / 2, w - border, h - border);
+  }
+  if (cfg.label === 'percent') {
+    const fontPx = Math.max(9, h * 0.9);
+    ctx.font = `400 ${fontPx}px ${SANS('bold')}`;
+    ctx.fillStyle = '#111111';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`${Math.round(f * 100)}%`, margin + w, y - Math.max(2, fontPx * 0.25));
+    ctx.textAlign = 'left';
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- 브라우저 창
+function drawBrowserFrame(
+  ctx: CanvasRenderingContext2D,
+  cfg: BrowserFrameOverlay,
+  W: number,
+  H: number,
+): void {
+  const S = Math.min(W, H);
+  const margin = Math.round(S * 0.036);
+  const barH = Math.max(18, Math.round(S * 0.082));
+  const r = Math.max(6, Math.min(Math.min(W, H) / 4, Math.round(S * Math.max(0.01, Math.min(0.12, cfg.radius)))));
+  const w = W - margin * 2;
+  const h = H - margin * 2;
+  const dark = cfg.tone === 'dark';
+  const shell = dark ? 'rgba(18,20,26,0.94)' : 'rgba(252,252,250,0.96)';
+  const ink = dark ? 'rgba(255,255,255,0.72)' : 'rgba(20,20,22,0.7)';
+  const alpha = Math.max(0.2, Math.min(1, cfg.opacity));
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // 창 테두리 — 안쪽 영상이 그대로 보이도록 테두리만 긋는다
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.5)' : 'rgba(17,17,17,0.55)';
+  ctx.lineWidth = Math.max(1.5, S * 0.0032);
+  roundRect(ctx, margin, margin, w, h, r);
+  ctx.stroke();
+
+  // 상단 바 — 위 모서리만 둥글게(아래 모서리는 각지게)
+  ctx.fillStyle = shell;
+  roundRect(ctx, margin, margin, w, barH, r);
+  ctx.fill();
+  ctx.fillRect(margin, margin + Math.min(barH, r), w, Math.max(0, barH - Math.min(barH, r)));
+  // 바 아래 구분선
+  ctx.fillStyle = dark ? 'rgba(255,255,255,0.14)' : 'rgba(17,17,17,0.14)';
+  ctx.fillRect(margin, margin + barH, w, Math.max(1, S * 0.0018));
+
+  // 신호등 3개
+  const lightR = Math.max(2.5, S * 0.0075);
+  const lightY = margin + barH / 2;
+  const lightX = margin + Math.max(lightR * 2.4, S * 0.028);
+  const gap = lightR * 2.6;
+  ['#FF6058', '#FFBD2E', '#28C840'].forEach((color, i) => {
+    ctx.beginPath();
+    ctx.arc(lightX + i * gap, lightY, lightR, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  });
+
+  // 주소창 — 창 가운데, 신호등과 겹치지 않게 폭을 제한한다
+  const addrW = Math.min(w * 0.56, Math.max(w * 0.3, S * 0.5));
+  const addrX = margin + (w - addrW) / 2;
+  const addrH = Math.max(8, barH * 0.46);
+  const addrY = margin + (barH - addrH) / 2;
+  ctx.fillStyle = dark ? 'rgba(255,255,255,0.12)' : '#E9E9E4';
+  roundRect(ctx, addrX, addrY, addrW, addrH, addrH / 2);
+  ctx.fill();
+
+  const url = (cfg.url ?? '').trim();
+  if (url) {
+    const fontPx = Math.max(6, addrH * 0.6);
+    ctx.font = `400 ${fontPx}px ${SANS('regular')}`;
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fitText(ctx, url, addrW - addrH * 0.8), addrX + addrW / 2, addrY + addrH / 2);
+    ctx.textAlign = 'left';
+  }
+
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- 레트로 픽셀
+function drawPixelFrame(
+  ctx: CanvasRenderingContext2D,
+  cfg: PixelFrameOverlay,
+  W: number,
+  H: number,
+): void {
+  const S = Math.min(W, H);
+  const rawT = Math.max(0.004, Math.min(0.1, cfg.thickness));
+  const t = Math.max(3, Math.round(S * rawT));
+  // 픽셀 느낌 — 굵기를 2의 배수로 맞춰 계단이 보이게 한다
+  const thick = Math.max(4, Math.round(t / 2) * 2);
+  const color = cfg.color || '#1A1A1A';
+
+  ctx.save();
+  ctx.fillStyle = color;
+  // 네 변 테두리(바깥으로 나가지 않게 안쪽으로 그린다)
+  ctx.fillRect(0, 0, W, thick);
+  ctx.fillRect(0, H - thick, W, thick);
+  ctx.fillRect(0, 0, thick, H);
+  ctx.fillRect(W - thick, 0, thick, H);
+
+  if (cfg.dots) {
+    // 네 모서리 도트 — 테두리 위에 얹어 계단 모서리를 만든다
+    const sq = Math.max(thick * 1.6, Math.round(S * 0.05));
+    const inner = Math.max(0, thick - Math.round(thick * 0.4));
+    const spots: Array<[number, number]> = [
+      [inner, inner],
+      [W - inner - sq, inner],
+      [inner, H - inner - sq],
+      [W - inner - sq, H - inner - sq],
+    ];
+    spots.forEach(([x, y]) => ctx.fillRect(Math.round(x), Math.round(y), sq, sq));
+  }
+
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- 뷰파인더

@@ -27,10 +27,19 @@ export type Preset =
   /** 캡컷 레시피 05 — 무테 클린 흰 글씨 */
   | 'cut-clean'
   /** 캡컷 레시피 01-2 — 흰 라운드 라벨 박스 */
-  | 'cut-white-label';
+  | 'cut-white-label'
+  /** 말풍선 자막 — 꼬리 달린 흰 말풍선 카드 + 밝은 글씨 */
+  | 'cut-bubble'
+  /** 제주 빈속 3D — 속을 비운 글자 + 흰 외곽선 + 깊은 그림자 */
+  | 'hollow-3d'
+  /** 네온 글로우 — 외곽선 없이 번지는 빛그림자만 */
+  | 'glow-soft';
 export type Aspect = 'original' | '9:16' | '1:1' | '16:9' | '4:5' | '3:4';
 export type MaskMode = 'blur' | 'pixelate';
 export type MaskShape = 'rect' | 'ellipse' | 'circle';
+
+/** 자막·말풍선 박스의 꼬리 방향 — 없으면 꼬리 없음 */
+export type BoxTail = 'none' | 'bottom' | 'bottom-left' | 'bottom-right';
 
 export interface SubtitleStyle {
   preset: Preset;
@@ -53,6 +62,12 @@ export interface SubtitleStyle {
   wobble: number;
   highlightScale: number;
   letterSpacing: number;
+  /** 글자를 채우지 않고 외곽선만 그린다(속이 빈 글자). 없으면 false. */
+  hollow?: boolean;
+  /** 네온 글로우 세기(0~1) — 외곽선 없이 같은 색 빛그림자가 번진다. 없으면 0. */
+  glow?: number;
+  /** 자막 박스에 꼬리를 달아 말풍선처럼 그린다. 없으면 'none'. */
+  boxTail?: BoxTail;
 }
 
 export interface ProjectMeta {
@@ -163,6 +178,16 @@ export type HookPreset =
   | 'cut-03'
   | 'cut-04'
   | 'cut-05'
+  /** 꼬리 달린 말풍선 태그 + 말풍선 카드 감성 */
+  | 'cut-bubble'
+  /** 제주 빈속 3D — 속이 빈 글자 */
+  | 'cut-hollow'
+  /** 네온 글로우 — 번지는 빛그림자 */
+  | 'cut-glow'
+  /** 크리에이터 민트 박스 — 민트 빅타이틀 + 검정 테두리 흰 라벨 */
+  | 'cut-mint'
+  /** 크리에이터 민트 박스 — 번호 칸 + 제목 칸 헤더 + 진행 바 */
+  | 'cut-mint-number'
   | 'plain';
 
 /** 줄 배경 바 모양 — 둥근 형광펜 바 / 찢어진 종이 조각 */
@@ -186,6 +211,36 @@ export interface HookTag {
   radius?: number;
   strokeColor?: string;
   strokeWidth?: number;
+  /** 태그를 말풍선처럼 — 아래 꼬리를 달아 붙인 스티커 느낌으로 그린다. 없으면 'none'. */
+  tail?: 'none' | 'bottom' | 'bottom-left' | 'bottom-right';
+  /** 박스 테두리 — 크리에이터 민트 박스의 얇은 검정 테두리 */
+  borderColor?: string;
+  borderWidth?: number;
+  /** 가로 이동(프레임 폭 대비) — 레퍼런스처럼 라벨을 왼쪽으로 붙일 때. 없으면 0 */
+  offsetX?: number;
+}
+
+/**
+ * 번호 칸 + 제목 칸 2단 헤더 — 크리에이터 민트 박스 템플릿(레퍼런스 `IMG_2453`).
+ * 왼쪽 민트 정사각 칸에 번호, 오른쪽 흰 직사각 칸에 제목이 검정 테두리로 맞붙는다.
+ */
+export interface MintHeader {
+  /** 왼쪽 칸 번호 (01) */
+  number: string;
+  /** 왼쪽 칸 바탕색 */
+  accent: string;
+  /** 오른쪽 칸 바탕색 */
+  fill: string;
+  /** 글자색 */
+  ink: string;
+  /** 테두리색 */
+  border: string;
+  /** 헤더 높이(글자 크기 대비 배율) */
+  height: number;
+  /** 왼쪽 칸 너비(헤더 높이 대비 배율) — 1 이면 정사각 */
+  cell: number;
+  /** 헤더 아래 민트 진행 바 두께(글자 크기 대비) — 0 이면 없음 */
+  bar: number;
 }
 
 /** 3D 레이어드 그림자 — 레시피 02 의 파스텔 입체 */
@@ -211,6 +266,19 @@ export interface HookArcText {
   gap: number;
   strokeColor?: string;
   strokeWidth?: number;
+}
+
+/** 제목 전체를 감싸는 말풍선 카드 — 꼬리를 달아 붙인 스티커처럼 그린다 */
+export interface HookBubbleTitle {
+  fill: string;
+  /** 그 말풍선 안 글자색 — 줄 색을 따로 지정하지 않았을 때 쓴다 */
+  text: string;
+  tail: 'none' | 'bottom' | 'bottom-left' | 'bottom-right';
+  /** 글자 크기 대비 가로·세로 여백 */
+  padX: number;
+  padY: number;
+  /** 모서리 둥글기(글자 크기 대비) */
+  radius: number;
 }
 
 /**
@@ -259,6 +327,12 @@ export interface HookDecor {
   sparkles?: boolean;
   /** 글자 뒤 부드러운 그림자(0~1) */
   textShadow?: number;
+  /** 제목 전체를 감싸는 말풍선 카드 — 없으면 안 그린다 */
+  bubbleTitle?: HookBubbleTitle | null;
+  /** 제목 아래 붙는 라벨 박스(민트 박스 템플릿의 하단 '프롬프트 공개') */
+  footTag?: HookTag | null;
+  /** 번호 칸 + 제목 칸 2단 헤더 — 있으면 제목을 이 헤더 안에 그린다 */
+  mintHeader?: MintHeader | null;
 }
 
 /** 릴스 상단 후킹 타이틀(오프닝/고정 헤드라인) */
@@ -288,6 +362,10 @@ export interface HookTitle {
   weight: string;
   lineHeight: number;
   speedLines: SpeedLines;
+  /** 글자를 채우지 않고 외곽선만(빈속 3D). 없으면 false. */
+  hollow?: boolean;
+  /** 네온 글로우 세기(0~1). 없으면 0. */
+  glow?: number;
   /** 레퍼런스 장식(바·라벨 박스). 없으면 장식 없음으로 본다. */
   decor?: HookDecor;
 }
@@ -355,10 +433,111 @@ export interface PlaceCardOverlay {
   accent: string;
 }
 
+/** 브라우저 창 프레임 — 맥북 상단 바·신호등·주소창·둥근 테두리 */export interface BrowserFrameOverlay {
+  enabled: boolean;
+  /** 주소창에 적히는 문구(빈칸이면 주소창만) */
+  url: string;
+  /** 밝은 창 / 어두운 창 */
+  tone: 'light' | 'dark';
+  /** 창 모서리 둥글기(출력 캔버스 짧은 변 대비 0~0.12) */
+  radius: number;
+  opacity: number;
+}
+
+/** 레트로 픽셀 프레임 — 네 모서리 도트 + 굵은 픽셀 테두리 */
+export interface PixelFrameOverlay {
+  enabled: boolean;
+  color: string;
+  /** 테두리 두께(출력 캔버스 짧은 변 대비 0~0.1) */
+  thickness: number;
+  /** 네 모서리 도트 */
+  dots: boolean;
+}
+
+/**
+ * 진행 바 — 크리에이터 민트 박스 템플릿의 하단 민트 바.
+ * 영상이 흘러간 만큼 채워진다.
+ */
+export interface ProgressBarOverlay {
+  enabled: boolean;
+  /** 찬 부분 색 */
+  color: string;
+  /** 바닥 색 — 'none' 이면 안 보인다 */
+  track: string;
+  /** 두께(출력 캔버스 짧은 변 대비 0.005~0.06) */
+  thickness: number;
+  /** 검정 얇은 테두리 */
+  border: boolean;
+  /** 바 끝에 붙는 문구 — 'none' 이면 없음, 'percent' 면 43% 처럼 */
+  label: 'none' | 'percent';
+}
+
 export interface OverlayState {
   viewfinder: ViewfinderOverlay;
   dateCard: DateCardOverlay;
   placeCard: PlaceCardOverlay;
+  /** 브라우저 창 장식 — 없으면(옛 저장본) 기본값 */
+  browserFrame?: BrowserFrameOverlay;
+  /** 레트로 픽셀 테두리 — 없으면(옛 저장본) 기본값 */
+  pixelFrame?: PixelFrameOverlay;
+  /** 하단 진행 바 — 없으면(옛 저장본) 기본값(꺼짐) */
+  progressBar?: ProgressBarOverlay;
+}
+
+/* ---------------------------------------------------------------- 말풍선 스티커 */
+
+/** 말풍선 모양 6종 — 카드뉴스 스튜디오에서 옮긴 디자인 */
+export type BubbleShapeKind = 'imessage' | 'comic' | 'handdrawn' | 'glass' | 'cloud' | 'burst';
+/** 말풍선 색 9종 */
+export type BubbleColorId =
+  | 'white'
+  | 'yellow'
+  | 'pink'
+  | 'lime'
+  | 'black'
+  | 'sky'
+  | 'coral'
+  | 'blue'
+  | 'kakao';
+/** 말풍선 꼬리 방향 9종 */
+export type BubbleTailId =
+  | 'none'
+  | 'bottom'
+  | 'bottom-left'
+  | 'bottom-right'
+  | 'top'
+  | 'top-left'
+  | 'top-right'
+  | 'left'
+  | 'right';
+
+/**
+ * 영상 위에 얹는 말풍선 스티커 — 카드뉴스의 `BubbleSticker` 를 영상 시간축에 맞춘 것.
+ * 좌표는 출력 캔버스 대비 말풍선 **중심** 비율(0~1)이라 비율을 바꿔도 같은 자리에 남는다.
+ */
+export interface BubbleStickerDoc {
+  id: string;
+  text: string;
+  /** 말풍선 중심 x — 출력 캔버스 폭 대비 0~1 */
+  x: number;
+  /** 말풍선 중심 y — 출력 캔버스 높이 대비 0~1 */
+  y: number;
+  /** 글자 크기 — 출력 높이 대비 % (TextDoc.fontSize 와 같은 단위, 3~14) */
+  size: number;
+  style: BubbleColorId;
+  /** 모양 — 없으면 `imessage` */
+  shape?: BubbleShapeKind;
+  tail: BubbleTailId;
+  /** 기울기(도) — -45~45 */
+  rotate: number;
+  /** 글꼴 id — 없으면 pretendard */
+  font?: string;
+  /** 굵기 — 없으면 bold */
+  weight?: string;
+  /** 표시 구간(편집본 기준 초). null 이면 전체 */
+  start: number | null;
+  end: number | null;
+  enabled?: boolean;
 }
 
 export interface SubtitleState {

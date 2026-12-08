@@ -5,7 +5,7 @@ import type { TextDoc } from '../../engine/timeline';
 import { FONT_CATALOG } from '../../lib/font-catalog';
 import { ensureFont, fontFamilyName } from '../../lib/fonts';
 import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_STYLE, HOOK_PRESETS, PRESETS, type HookPresetDef } from '../../lib/presets';
-import { colorChipPatch, hookTextPatch, preloadPresetFonts } from '../../lib/hook-presets';
+import { colorChipPatch, hookTextPatch, preloadPresetFonts, subtitleTextPatch } from '../../lib/hook-presets';
 import { COLOR_CHIPS } from '../../lib/presets';
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, ColorRow, Label, RangeRow, SheetShell } from './common';
@@ -176,7 +176,15 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
             <div>
               <Label>스타일</Label>
               <div className="mt-1">
-                <Chips value={selected.preset} options={STYLE_PRESETS} onChange={(v) => patch(selected.id, { preset: v })} scroll />
+                <Chips
+                  value={selected.preset}
+                  options={STYLE_PRESETS}
+                  onChange={(v) => {
+                    const def = PRESETS.find((preset) => preset.id === v);
+                    patch(selected.id, def ? subtitleTextPatch(def, selected) : { preset: v });
+                  }}
+                  scroll
+                />
               </div>
             </div>
           )}
@@ -297,12 +305,73 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
             />
             <RangeRow
               label="외곽선"
+              testId="text-stroke"
               value={selected.strokeWidth}
               min={0}
               max={0.4}
               step={0.02}
               onChange={(v) => patch(selected.id, { strokeWidth: v }, false)}
             />
+          </div>
+
+          <div className="rounded-lg border border-studio-700 bg-studio-900/60 p-2" data-testid="text-effects">
+            <div className="flex items-center justify-between">
+              <Label>글자 효과</Label>
+              <span className="text-[9px] text-studio-500">외곽선 · 그림자와 함께</span>
+            </div>
+            <label className="mt-1 flex items-center gap-1 text-[10px] text-studio-300">
+              <input
+                type="checkbox"
+                data-testid="effect-hollow"
+                checked={Boolean(selected.hollow)}
+                onChange={(event) => {
+                  const on = event.target.checked;
+                  patch(selected.id, {
+                    hollow: on,
+                    // 외곽선이 없으면 빈속이 보이지 않는다 — 켜면 외곽선을 같이 준다
+                    ...(on && selected.strokeWidth < 0.02 ? { strokeWidth: 0.045 } : {}),
+                  });
+                }}
+              />
+              🫧 빈속 3D (속을 빈 글자)
+            </label>
+            <div className="mt-1 space-y-1.5">
+              <RangeRow
+                label="네온 글로우"
+                value={Math.round((selected.glow ?? 0) * 100)}
+                min={0}
+                max={100}
+                suffix="%"
+                onChange={(v) => patch(selected.id, { glow: v / 100 }, false)}
+                testId="effect-glow"
+              />
+              <RangeRow
+                label="그림자"
+                value={Math.round((selected.shadow ?? 0.1) * 100)}
+                min={0}
+                max={45}
+                suffix="%"
+                onChange={(v) => patch(selected.id, { shadow: v / 100 }, false)}
+              />
+            </div>
+            {selected.hook ? null : (
+              <div className="mt-2">
+                <Label>말풍선 꼬리</Label>
+                <div className="mt-1">
+                  <Chips
+                    value={selected.boxTail ?? 'none'}
+                    options={[
+                      { id: 'none', label: '없음' },
+                      { id: 'bottom', label: '아래' },
+                      { id: 'bottom-left', label: '아래 왼쪽' },
+                      { id: 'bottom-right', label: '아래 오른쪽' },
+                    ]}
+                    onChange={(v) => patch(selected.id, { boxTail: v, ...(v !== 'none' && selected.boxOpacity < 0.1 ? { boxOpacity: 0.97, boxColor: '#FFFFFF' } : {}) })}
+                    cols={4}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div>

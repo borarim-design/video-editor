@@ -9,8 +9,19 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import { drawHook, drawSubtitles } from './lib/preview';
 import { ensureFont, ensureFontsLoaded } from './lib/fonts';
-import { COLOR_CHIPS, DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from './lib/presets';
-import type { Cue, HookTitle, SubtitleStyle } from './types';
+import { COLOR_CHIPS, DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from './lib/presets';
+import {
+  BUBBLE_COLORS,
+  BUBBLE_COLOR_LABEL,
+  BUBBLE_SHAPES,
+  BUBBLE_SHAPE_LABEL,
+  BUBBLE_TAILS,
+  BUBBLE_TAIL_LABEL,
+  drawBubbleStickers,
+  newBubble,
+} from './lib/bubbles';
+import { drawFrames } from './lib/widgets';
+import type { BubbleColorId, BubbleShapeKind, Cue, HookTitle, OverlayState, SubtitleStyle } from './types';
 
 const HOOK_W = 270;
 const HOOK_H = 480;
@@ -180,9 +191,122 @@ function App() {
           ))}
         </div>
       </section>
+
+      <section id="bubble-shapes">
+        <h2>말풍선 스티커 — 모양 {BUBBLE_SHAPES.length}종</h2>
+        <div className="grid">
+          {BUBBLE_SHAPES.map((kind, i) => (
+            <Card
+              key={kind}
+              name={BUBBLE_SHAPE_LABEL[kind]}
+              id={`shape: ${kind}`}
+              draw={(canvas) => drawBubbleCard(canvas, { shape: kind, text: '이거 진짜\n대박이야', seed: i })}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section id="bubble-colors">
+        <h2>말풍선 스티커 — 색 {BUBBLE_COLORS.length}종</h2>
+        <div className="grid">
+          {BUBBLE_COLORS.map((color, i) => (
+            <Card
+              key={color}
+              name={BUBBLE_COLOR_LABEL[color]}
+              id={`color: ${color}`}
+              draw={(canvas) => drawBubbleCard(canvas, { color, text: '말풍선 색', seed: i + 20 })}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section id="bubble-tails">
+        <h2>말풍선 스티커 — 꼬리 {BUBBLE_TAILS.length}방향</h2>
+        <div className="grid">
+          {BUBBLE_TAILS.map((tail, i) => (
+            <Card
+              key={tail}
+              name={BUBBLE_TAIL_LABEL[tail]}
+              id={`tail: ${tail}`}
+              draw={(canvas) => drawBubbleCard(canvas, { tail, text: '꼬리 방향', seed: i + 40 })}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section id="frame-decor" className="wide">
+        <h2>프레임 장식 — 브라우저 창 · 레트로 픽셀</h2>
+        <div className="grid">
+          {FRAME_CARDS.map((card) => (
+            <Card key={card.id} wide name={card.name} id={card.id} draw={(canvas) => drawFrameCard(canvas, card)} />
+          ))}
+        </div>
+      </section>
       <div style={{ height: 26 }} />
     </>
   );
+}
+
+/** 말풍선 하나를 9:16 배경 위에 — 앱과 같은 `drawBubbleStickers` 를 지난다. */
+function drawBubbleCard(
+  canvas: HTMLCanvasElement,
+  cfg: { shape?: BubbleShapeKind; color?: BubbleColorId; tail?: (typeof BUBBLE_TAILS)[number]; text: string; seed: number },
+): void {
+  const W = HOOK_W;
+  const H = HOOK_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const scale = canvas.width / W;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  paintBackdrop(ctx, W, H, cfg.seed);
+  const bubble = {
+    ...newBubble(`g-${cfg.seed}`),
+    ...(cfg.shape ? { shape: cfg.shape } : {}),
+    ...(cfg.color ? { style: cfg.color } : {}),
+    ...(cfg.tail ? { tail: cfg.tail } : {}),
+    text: cfg.text,
+    x: 0.5,
+    y: 0.45,
+    size: 7.4,
+    rotate: 0,
+    start: null,
+    end: null,
+  };
+  drawBubbleStickers(ctx, [bubble], W, H, { t: 1 });
+}
+
+const FRAME_CARDS: { id: string; name: string; overlay: (base: OverlayState) => OverlayState; wide?: boolean }[] = [
+  {
+    id: 'browser-light',
+    name: '브라우저 창 · 밝은',
+    overlay: (base) => ({ ...base, browserFrame: { ...base.browserFrame!, enabled: true, tone: 'light', url: 'modoovi.cut' } }),
+  },
+  {
+    id: 'browser-dark',
+    name: '브라우저 창 · 어두운',
+    overlay: (base) => ({ ...base, browserFrame: { ...base.browserFrame!, enabled: true, tone: 'dark', url: 'youtu.be/modoovi' } }),
+  },
+  {
+    id: 'pixel',
+    name: '레트로 픽셀 테두리',
+    overlay: (base) => ({ ...base, pixelFrame: { ...base.pixelFrame!, enabled: true, color: '#1A1A1A', dots: true } }),
+  },
+  {
+    id: 'pixel-lime',
+    name: '픽셀 테두리 · 라임',
+    overlay: (base) => ({ ...base, pixelFrame: { ...base.pixelFrame!, enabled: true, color: '#DBFE59', dots: true } }),
+  },
+];
+
+function drawFrameCard(canvas: HTMLCanvasElement, card: (typeof FRAME_CARDS)[number]): void {
+  const W = 270;
+  const H = 152;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const scale = canvas.width / W;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  paintBackdrop(ctx, W, H, 11);
+  drawFrames(ctx, card.overlay(DEFAULT_OVERLAYS), W, H);
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

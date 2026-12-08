@@ -379,6 +379,124 @@ export const HOOK_PRESETS: HookPresetDef[] = [
       },
     },
   },
+  {
+    id: 'cut-bubble',
+    name: '캡컷 · 말풍선 카드',
+    tagline: '꼬리 달린 흰 말풍선에 제목을 넣고 위에 작은 태그',
+    emoji: '💬',
+    sampleTitle: '이거 하나면\n끝나요',
+    sampleSub: '',
+    style: {
+      yPercent: 34, fontSize: 7.6, subSize: 2.2, color: '#141414', accent: '#141414',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.2,
+      boxOpacity: 0, pillOpacity: 0,
+      hollow: false,
+      glow: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        bubbleTitle: {
+          fill: '#FFFFFF', text: '#141414', tail: 'bottom',
+          padX: 0.62, padY: 0.5, radius: 0.55,
+        },
+        lineColors: ['#141414', '#141414'],
+        tag: {
+          text: '말풍선', background: '#FFD1E3', color: '#3D0F22',
+          rotate: -3, gap: 0.42, scale: 0.44, font: 'pretendard', radius: 0.5,
+          tail: 'bottom-left',
+        },
+      },
+    },
+  },
+  {
+    id: 'cut-hollow',
+    name: '캡컷 · 제주 빈속 3D',
+    tagline: '속을 비운 글자 + 흰 외곽선 + 깊은 그림자',
+    emoji: '🫧',
+    sampleTitle: '제주\n감성여행',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 10.2, subSize: 2.3, color: '#FFFFFF', accent: '#FFFFFF',
+      accentLine: 0, strokeColor: '#FFFFFF', strokeWidth: 0.045, skew: 0,
+      hollow: true, glow: 0,
+      font: 'blackhan', weight: 'regular', lineHeight: 1.04,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        textShadow: 0.55,
+      },
+    },
+  },
+  {
+    id: 'cut-glow',
+    name: '캡컷 · 네온 글로우',
+    tagline: '외곽선 없이 번지는 빛그림자만',
+    emoji: '✨',
+    sampleTitle: '밤에만 보이는\n한강 야경',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 8.4, subSize: 2.2, color: '#FFFFFF', accent: '#EAF6FF',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0.92,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.18,
+      boxOpacity: 0, pillOpacity: 0,
+    },
+  },
+  // ---------------------------------------------------------------- 크리에이터 민트 박스
+  // 2026-12-09 보라님이 보낸 민트 박스 템플릿 2장을 그대로 옮겼다.
+  // 파일: attachments/2026-12-09/A1F94C56-…jpg(민트 빅타이틀), IMG_2453-…jpg(번호 박스 헤더)
+  {
+    id: 'cut-mint',
+    name: '민트 · 빅 타이틀',
+    tagline: '형광 민트 고딕 빅타이틀 + 검정 테두리 흰 라벨 박스',
+    emoji: '🟩',
+    sampleTitle: '크리에이터\n시험요법',
+    sampleSub: '',
+    style: {
+      yPercent: 42, fontSize: 10.6, subSize: 2.2, color: '#00F5D4', accent: '#00F5D4',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.1,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        textShadow: 0.28,
+        lineColors: ['#00F5D4', '#00F5D4'],
+        tag: {
+          text: '일정 관리? AI 시키자', background: '#FFFFFF', color: '#111111',
+          rotate: 0, gap: 0.62, scale: 0.32, font: 'pretendard', radius: 0,
+          borderColor: '#111111', borderWidth: 0.05,
+        },
+        footTag: {
+          text: '프롬프트 공개', background: '#FFFFFF', color: '#111111',
+          rotate: 0, gap: 0.5, scale: 0.32, font: 'pretendard', radius: 0,
+          borderColor: '#111111', borderWidth: 0.05, offsetX: -0.24,
+        },
+      },
+    },
+  },
+  {
+    id: 'cut-mint-number',
+    name: '민트 · 번호 박스',
+    tagline: '민트 번호 칸 + 흰 제목 칸 헤더와 민트 진행 바',
+    emoji: '🔢',
+    sampleTitle: 'Claude Pro 결제',
+    sampleSub: '',
+    style: {
+      yPercent: 20, fontSize: 7.2, subSize: 2.2, color: '#111111', accent: '#00F5D4',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.16,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        mintHeader: {
+          number: '01', accent: '#00F5D4', fill: '#FFFFFF', ink: '#111111', border: '#111111',
+          height: 1.45, cell: 1, bar: 0.22,
+        },
+      },
+    },
+  },
 ];
 
 export function applyHookPreset(hook: HookTitle, preset: HookPreset): HookTitle {
@@ -516,6 +634,40 @@ export const PRESETS: PresetDef[] = [
       wobble: 0, highlightScale: 1, weight: 'bold',
     },
   },
+  {
+    id: 'cut-bubble',
+    name: '말풍선 자막',
+    tagline: '꼬리 달린 흰 말풍선 카드 + 또렷한 글씨',
+    emoji: '💬',
+    style: {
+      color: '#141414', accent: '#E1266B', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxColor: '#FFFFFF', boxOpacity: 0.98, boxRadius: 0.62,
+      boxPadX: 0.62, boxPadY: 0.5, boxTail: 'bottom',
+      wobble: 0, highlightScale: 1.06, font: 'pretendard', weight: 'bold',
+    },
+  },
+  {
+    id: 'hollow-3d',
+    name: '제주 빈속 3D',
+    tagline: '속을 비운 글자에 흰 외곽선, 아래로 깊은 그림자',
+    emoji: '🫧',
+    style: {
+      color: '#FFFFFF', accent: '#8FD3FF', strokeColor: '#FFFFFF', strokeWidth: 0.04,
+      shadow: 0.17, boxOpacity: 0, hollow: true, glow: 0,
+      wobble: 0, highlightScale: 1, font: 'blackhan', weight: 'regular',
+    },
+  },
+  {
+    id: 'glow-soft',
+    name: '네온 글로우',
+    tagline: '외곽선 없이 부드럽게 번지는 빛그림자만',
+    emoji: '✨',
+    style: {
+      color: '#FFFFFF', accent: '#EAF6FF', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxOpacity: 0, glow: 0.9, hollow: false,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'bold',
+    },
+  },
 ];
 
 /**
@@ -604,6 +756,27 @@ export const DEFAULT_OVERLAYS: OverlayState = {
     y: 0.74,
     scale: 1,
     accent: '#2BB7A8',
+  },
+  browserFrame: {
+    enabled: false,
+    url: 'modoovi.cut',
+    tone: 'light',
+    radius: 0.045,
+    opacity: 1,
+  },
+  pixelFrame: {
+    enabled: false,
+    color: '#1A1A1A',
+    thickness: 0.022,
+    dots: true,
+  },
+  progressBar: {
+    enabled: false,
+    color: '#00F5D4',
+    track: 'rgba(17,17,17,0.32)',
+    thickness: 0.016,
+    border: true,
+    label: 'none',
   },
 };
 

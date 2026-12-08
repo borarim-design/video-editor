@@ -1,6 +1,232 @@
 import { useEditor } from '../../editor/EditorContext';
 import { DEFAULT_ADJUST, LOOKS, adjustIsDefault } from '../../engine/looks';
+import { DEFAULT_OVERLAYS } from '../../lib/presets';
+import type { BrowserFrameOverlay, PixelFrameOverlay, ProgressBarOverlay } from '../../types';
 import { Label, RangeRow, SheetShell } from './common';
+
+/**
+ * 프레임 장식 — 브라우저 창 · 레트로 픽셀 테두리.
+ * 둘 다 출력 캔버스 크기 기준으로 그려져 9:16 · 4:5 · 1:1 · 16:9 어디서든 같은 비율로 보인다.
+ */
+function FrameDecor() {
+  const { project, setProject } = useEditor();
+  const overlays = project.overlays ?? DEFAULT_OVERLAYS;
+  const browser = overlays.browserFrame ?? DEFAULT_OVERLAYS.browserFrame!;
+  const pixel = overlays.pixelFrame ?? DEFAULT_OVERLAYS.pixelFrame!;
+  const progress = overlays.progressBar ?? DEFAULT_OVERLAYS.progressBar!;
+
+  const setBrowser = (patch: Partial<BrowserFrameOverlay>) =>
+    setProject((prev) => {
+      const base = prev.overlays ?? DEFAULT_OVERLAYS;
+      return {
+        ...prev,
+        overlays: {
+          ...DEFAULT_OVERLAYS,
+          ...base,
+          browserFrame: { ...(base.browserFrame ?? DEFAULT_OVERLAYS.browserFrame!), ...patch },
+        },
+      };
+    });
+
+  const setPixel = (patch: Partial<PixelFrameOverlay>) =>
+    setProject((prev) => {
+      const base = prev.overlays ?? DEFAULT_OVERLAYS;
+      return {
+        ...prev,
+        overlays: {
+          ...DEFAULT_OVERLAYS,
+          ...base,
+          pixelFrame: { ...(base.pixelFrame ?? DEFAULT_OVERLAYS.pixelFrame!), ...patch },
+        },
+      };
+    });
+
+  const setProgress = (patch: Partial<ProgressBarOverlay>) =>
+    setProject((prev) => {
+      const base = prev.overlays ?? DEFAULT_OVERLAYS;
+      return {
+        ...prev,
+        overlays: {
+          ...DEFAULT_OVERLAYS,
+          ...base,
+          progressBar: { ...(base.progressBar ?? DEFAULT_OVERLAYS.progressBar!), ...patch },
+        },
+      };
+    });
+
+  return (
+    <div className="rounded-lg border border-studio-700 bg-studio-900/60 p-2" data-testid="frame-decor">
+      <div className="flex items-center justify-between">
+        <Label>프레임 장식</Label>
+        <span className="text-[9px] text-studio-500">화면 비율에 맞춰 자동 크기</span>
+      </div>
+      <div className="mt-1 grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          data-testid="frame-browser-toggle"
+          aria-pressed={browser.enabled}
+          onClick={() => setBrowser({ enabled: !browser.enabled })}
+          className={`rounded-lg border px-2 py-1.5 text-[10px] font-semibold ${
+            browser.enabled ? 'border-neon bg-neon/20 text-white' : 'border-studio-600 bg-studio-800/60 text-studio-300'
+          }`}
+        >
+          🖥 브라우저 창
+        </button>
+        <button
+          type="button"
+          data-testid="frame-pixel-toggle"
+          aria-pressed={pixel.enabled}
+          onClick={() => setPixel({ enabled: !pixel.enabled })}
+          className={`rounded-lg border px-2 py-1.5 text-[10px] font-semibold ${
+            pixel.enabled ? 'border-neon bg-neon/20 text-white' : 'border-studio-600 bg-studio-800/60 text-studio-300'
+          }`}
+        >
+          👾 픽셀 테두리
+        </button>
+        <button
+          type="button"
+          data-testid="frame-progress-toggle"
+          aria-pressed={progress.enabled}
+          onClick={() => setProgress({ enabled: !progress.enabled })}
+          className={`rounded-lg border px-2 py-1.5 text-[10px] font-semibold ${
+            progress.enabled ? 'border-neon bg-neon/20 text-white' : 'border-studio-600 bg-studio-800/60 text-studio-300'
+          }`}
+        >
+          🟩 민트 진행 바
+        </button>
+      </div>
+
+      {browser.enabled ? (
+        <div className="mt-2 space-y-1.5" data-testid="frame-browser-controls">
+          <label className="block">
+            <span className="text-[9px] text-studio-400">주소창 문구</span>
+            <input
+              data-testid="frame-browser-url"
+              value={browser.url}
+              onChange={(event) => setBrowser({ url: event.target.value })}
+              placeholder="modoovi.cut"
+              className="field w-full py-0.5 text-[10px]"
+            />
+          </label>
+          <div className="flex gap-1">
+            {(['light', 'dark'] as const).map((tone) => (
+              <button
+                key={tone}
+                type="button"
+                onClick={() => setBrowser({ tone })}
+                className={`flex-1 rounded border px-1 py-1 text-[9px] font-semibold ${
+                  browser.tone === tone
+                    ? 'border-neon bg-neon/20 text-white'
+                    : 'border-studio-600 bg-studio-800/60 text-studio-300'
+                }`}
+              >
+                {tone === 'light' ? '밝은 창' : '어두운 창'}
+              </button>
+            ))}
+          </div>
+          <RangeRow
+            label="모서리 둥글기"
+            value={Math.round(browser.radius * 1000) / 10}
+            min={1}
+            max={12}
+            step={0.5}
+            suffix="%"
+            onChange={(v) => setBrowser({ radius: v / 100 })}
+          />
+          <RangeRow
+            label="불투명도"
+            value={Math.round(browser.opacity * 100)}
+            min={20}
+            max={100}
+            suffix="%"
+            onChange={(v) => setBrowser({ opacity: v / 100 })}
+          />
+        </div>
+      ) : null}
+
+      {pixel.enabled ? (
+        <div className="mt-2 space-y-1.5" data-testid="frame-pixel-controls">
+          <label className="flex items-center justify-between gap-2 rounded-lg border border-studio-600 bg-studio-800/60 px-2 py-1">
+            <span className="text-[10px] font-semibold text-studio-300">테두리 색</span>
+            <input
+              type="color"
+              value={pixel.color}
+              onChange={(event) => setPixel({ color: event.target.value })}
+              className="h-6 w-10"
+            />
+          </label>
+          <RangeRow
+            label="두께"
+            value={Math.round(pixel.thickness * 1000) / 10}
+            min={0.4}
+            max={10}
+            step={0.2}
+            suffix="%"
+            onChange={(v) => setPixel({ thickness: v / 100 })}
+          />
+          <label className="flex items-center gap-1 text-[10px] text-studio-300">
+            <input
+              type="checkbox"
+              data-testid="frame-pixel-dots"
+              checked={pixel.dots}
+              onChange={(event) => setPixel({ dots: event.target.checked })}
+            />
+            네 모서리 도트
+          </label>
+        </div>
+      ) : null}
+
+      {progress.enabled ? (
+        <div className="mt-2 space-y-1.5" data-testid="frame-progress-controls">
+          <label className="flex items-center justify-between gap-2 rounded-lg border border-studio-600 bg-studio-800/60 px-2 py-1">
+            <span className="text-[10px] font-semibold text-studio-300">바 색</span>
+            <input
+              type="color"
+              data-testid="frame-progress-color"
+              value={progress.color}
+              onChange={(event) => setProgress({ color: event.target.value })}
+              className="h-6 w-10"
+            />
+          </label>
+          <RangeRow
+            label="두께"
+            value={Math.round(progress.thickness * 1000) / 10}
+            min={0.4}
+            max={6}
+            step={0.2}
+            suffix="%"
+            onChange={(v) => setProgress({ thickness: v / 100 })}
+          />
+          <div className="flex gap-1">
+            {(['none', 'percent'] as const).map((label) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setProgress({ label })}
+                className={`flex-1 rounded border px-1 py-1 text-[9px] font-semibold ${
+                  progress.label === label
+                    ? 'border-neon bg-neon/20 text-white'
+                    : 'border-studio-600 bg-studio-800/60 text-studio-300'
+                }`}
+              >
+                {label === 'none' ? '숫자 없음' : '퍼센트 표시'}
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center gap-1 text-[10px] text-studio-300">
+            <input
+              type="checkbox"
+              data-testid="frame-progress-border"
+              checked={progress.border}
+              onChange={(event) => setProgress({ border: event.target.checked })}
+            />
+            검정 테두리
+          </label>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** 필터 · 컬러 룩 — Concat 의 룩들을 브라우저 필터로 옮긴 것. */
 export function LookSheet({ onClose }: { onClose: () => void }) {
@@ -85,6 +311,7 @@ export function LookSheet({ onClose }: { onClose: () => void }) {
       <p className="text-[10px] leading-relaxed text-studio-400">
         필터는 미리보기와 내보내기에 똑같이 적용돼요. 클립을 고르면 그 클립에만 다른 룩을 줄 수도 있습니다.
       </p>
+      <FrameDecor />
     </SheetShell>
   );
 }

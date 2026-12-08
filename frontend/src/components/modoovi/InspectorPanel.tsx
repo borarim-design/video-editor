@@ -79,10 +79,12 @@ export function InspectorPanel() {
     selectedTextId,
     selectedMaskId,
     selectedStickerId,
+    selectedBubbleId,
     selectedAudioId,
     setSelectedClipId,
     setSelectedTextId,
     setSelectedMaskId,
+    setSelectedBubbleId,
     markLocked,
     showToast,
     seek,
@@ -92,6 +94,7 @@ export function InspectorPanel() {
   const text = project.texts.find((item) => item.id === selectedTextId) ?? null;
   const mask = project.masks.find((item) => item.id === selectedMaskId) ?? null;
   const sticker = project.stickers.find((item) => item.id === selectedStickerId) ?? null;
+  const bubble = (project.bubbles ?? []).find((item) => item.id === selectedBubbleId) ?? null;
   const audio = project.audio.find((item) => item.id === selectedAudioId) ?? null;
   const [busy, setBusy] = useState(false);
 
@@ -150,7 +153,7 @@ export function InspectorPanel() {
       <div className="flex items-center gap-1.5">
         <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-studio-400">속성 · 잠금</span>
         <span className="ml-auto text-[9px] text-studio-500">
-          {clip ? '컷' : text ? (text.hook ? '제목' : '자막') : mask ? '모자이크' : sticker ? '스티커' : audio ? '오디오' : '프로젝트'}
+          {clip ? '컷' : text ? (text.hook ? '제목' : '자막') : mask ? '모자이크' : sticker ? '스티커' : bubble ? '말풍선' : audio ? '오디오' : '프로젝트'}
         </span>
       </div>
 
@@ -382,6 +385,54 @@ export function InspectorPanel() {
         </p>
       ) : null}
 
+      {bubble ? (
+        <div className="space-y-1.5" data-testid="inspector-bubble">
+          <textarea
+            data-testid="inspector-bubble-text"
+            value={bubble.text}
+            rows={2}
+            onChange={(event) => {
+              const value = event.target.value;
+              setProject(
+                (prev) => ({
+                  ...prev,
+                  bubbles: (prev.bubbles ?? []).map((item) =>
+                    item.id === bubble.id ? { ...item, text: value } : item,
+                  ),
+                }),
+                { history: false },
+              );
+            }}
+            className="field w-full resize-none py-1 text-[11px]"
+          />
+          <p className="text-[10px] text-studio-400">
+            {bubble.shape ?? 'imessage'} · {bubble.tail} · {bubble.size}%
+            <br />
+            미리보기에서 끌어 옮기고, 아래 “스티커” 패널에서 모양·색·꼬리를 고쳐요.
+          </p>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setSelectedBubbleId(null)}
+              className="rounded border border-studio-600 px-2 py-1 text-[9px] text-studio-300"
+            >
+              선택 해제
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setProject((prev) => ({ ...prev, bubbles: (prev.bubbles ?? []).filter((item) => item.id !== bubble.id) }));
+                setSelectedBubbleId(null);
+                showToast('말풍선을 지웠어요');
+              }}
+              className="ml-auto rounded border border-red-500/40 px-2 py-1 text-[9px] font-semibold text-red-300"
+            >
+              삭제
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {audio ? (
         <p className="text-[10px] text-studio-400">
           오디오 · {audio.name}
@@ -390,7 +441,7 @@ export function InspectorPanel() {
         </p>
       ) : null}
 
-      {!clip && !text && !mask && !sticker && !audio ? (
+      {!clip && !text && !mask && !sticker && !bubble && !audio ? (
         <div className="space-y-2">
           <Summary project={project} />
           {project.clips.length ? <p className="text-[10px] leading-relaxed text-studio-500">타임라인에서 컷·자막·모자이크를 누르면 여기에서 바로 고치고 잠글 수 있어요.</p> : null}
@@ -398,7 +449,7 @@ export function InspectorPanel() {
         </div>
       ) : null}
 
-      {clip || text || mask ? <ChangeLog project={project} /> : null}
+      {clip || text || mask || bubble ? <ChangeLog project={project} /> : null}
 
       {!project.sources?.length ? (
         <p className="mt-auto rounded-lg border border-dashed border-studio-700 p-2 text-[10px] leading-relaxed text-studio-500">

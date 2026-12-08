@@ -1,7 +1,7 @@
 /**
  * Canvas 실시간 미리보기 — backend/app/subtitle_draw.py, renderer.py 와 같은 계산.
  */
-import type { Cue, EditSpec, HookTitle, PersonTrack, SpeedLines, SubtitleStyle } from '../types';
+import type { Cue, EditSpec, HookTitle, MintHeader, PersonTrack, SpeedLines, SubtitleStyle } from '../types';
 import { fontFamilyName } from './fonts';
 import {
   SPACE_ADVANCE,
@@ -25,6 +25,7 @@ import {
   type Measure,
 } from './layout';
 import { hookDecorOf } from './presets';
+import { drawBubbleCard } from './bubbles';
 import { drawStickers, type StickerDrawOptions } from './stickers';
 import { drawOverlays } from './widgets';
 
@@ -291,6 +292,17 @@ function drawCue(
     } else {
       ctx.rect(x, y, w, h);
     }
+    // 꼬리 달린 말풍선 카드 — 박스 아래로 뾰족한 꼬리를 이어 붙인다
+    const tail = style.boxTail ?? 'none';
+    if (tail !== 'none') {
+      const tw = Math.min(w * 0.34, lay.fontPx * 1.6);
+      const th = lay.fontPx * 0.85;
+      const tx = tail === 'bottom-left' ? x + w * 0.14 : tail === 'bottom-right' ? x + w * 0.86 - tw : x + w / 2 - tw / 2;
+      ctx.moveTo(tx, y + h - 1);
+      ctx.lineTo(tx + tw, y + h - 1);
+      ctx.lineTo(tx + tw * 0.38, y + h + th);
+      ctx.closePath();
+    }
     ctx.fill();
     ctx.restore();
   }
@@ -359,9 +371,9 @@ function drawToken(
   ctx.save();
   ctx.font = ctxFont(style, size);
   if (style.shadow > 0.01) {
-    drawText(ctx, text, x, baseline + style.shadow * fontPx, 'rgba(0,0,0,0.47)', style, strokeW, true);
+    drawText(ctx, text, x, baseline + style.shadow * fontPx, 'rgba(0,0,0,0.47)', style, strokeW, true, size);
   }
-  drawText(ctx, text, x, baseline, color, style, strokeW);
+  drawText(ctx, text, x, baseline, color, style, strokeW, false, size);
   ctx.restore();
 }
 
@@ -379,15 +391,33 @@ function drawText(
   style: SubtitleStyle,
   strokeW: number,
   isShadow = false,
+  sizePx = 0,
 ): void {
+  // 속이 빈 글자(빈속 3D): 외곽선만 그리고 채우기는 건너뛴다.
+  const hollow = Boolean(style.hollow) && !isShadow && strokeW > 0.2;
+  // 네온 글로우: 외곽선 없이 같은 색 빛그림자가 번진다. 그림자용 글자에는 끈다.
+  const glow = isShadow ? 0 : Math.max(0, Math.min(1, style.glow ?? 0));
+  const glowBlur = glow > 0.01 ? Math.max(4, sizePx * 0.72 * glow) : 0;
+  if (glowBlur > 0) {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = glowBlur;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  }
   if (strokeW > 0.2) {
     ctx.lineJoin = 'round';
     ctx.lineWidth = strokeW * 2;
     ctx.strokeStyle = isShadow ? color : style.strokeColor;
     ctx.strokeText(text, x, y);
   }
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+  if (!hollow) {
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+  if (glowBlur > 0) {
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+  }
 }
 
 /** 마우스 좌표 → 원본 프레임 정규화 좌표 */
@@ -517,6 +547,13 @@ export function drawHook(
   const lay = computeHookLayout(hook, W, H, measureMain, measureSub);
   ctx.font = mainFont;
 
+  // 크리에이터 민트 박스 — 번호 칸 + 제목 칸 2단 헤더(+ 민트 진행 바)를 그린다
+  if (decor.mintHeader) {
+    drawMintHeader(ctx, hook, lay, W, H, decor.mintHeader, t);
+    ctx.restore();
+    return;
+  }
+
   if (lay.box) {
     ctx.fillStyle = rgba(hook.boxColor, hook.boxOpacity);
     ctx.beginPath();
@@ -527,6 +564,22 @@ export function drawHook(
       ctx.rect(lay.box.x, lay.box.y, lay.box.w, lay.box.h);
     }
     ctx.fill();
+  }
+
+  // 제목 전체를 감싸는 말풍선 카드 — 글자 아래·테두리 위에 먼저 깔린다
+  if (decor.bubbleTitle) {
+    const bounds = hookTextBounds(ctx, hook, lay, W, H, decor);
+    const padX = lay.fontPx * decor.bubbleTitle.padX;
+    const padY = lay.fontPx * decor.bubbleTitle.padY;
+    drawBubbleCard(ctx, {
+      x: bounds.minX - padX,
+      y: bounds.minY - padY,
+      w: Math.max(lay.fontPx * 2, bounds.maxX - bounds.minX + padX * 2),
+      h: Math.max(lay.fontPx, bounds.maxY - bounds.minY + padY * 2),
+      r: lay.fontPx * Math.max(0.2, decor.bubbleTitle.radius),
+      fill: decor.bubbleTitle.fill,
+      tail: decor.bubbleTitle.tail,
+    });
   }
 
   // 서브 문구 알약(최대 2개 — 반투명 흰 라벨 2개 레퍼런스)
@@ -577,11 +630,13 @@ export function drawHook(
     const centerX = startX + total / 2;
     const centerY = baseline - linePx * 0.35;
 
-    let color = decor.lineColors?.[i] ?? (line.isAccent ? hook.accent : hook.color);
+    let color = decor.lineColors?.[i] ?? (decor.bubbleTitle ? decor.bubbleTitle.text : line.isAccent ? hook.accent : hook.color);
     if (barColor && lightBar && !decor.lineColors?.length) color = '#141414';
     if (decor.labelBox && isLast) color = decor.labelBoxTextColor;
     const lineStrokeColor = decor.lineStrokeColors?.[i] ?? hook.strokeColor;
-    const lineStroke = strokeW * (linePx / lay.fontPx);
+    // 말풍선 안 글자는 외곽선을 빼야 흰 테두리에 묻히지 않는다.
+    const lineStroke =
+      decor.bubbleTitle && !decor.lineStrokeColors?.length ? 0 : strokeW * (linePx / lay.fontPx);
     const barH = linePx * (decor.barShape === 'torn' ? 1.68 : 1.42);
     const barPadX = linePx * decor.barPadX;
 
@@ -680,7 +735,9 @@ export function drawHook(
 
     // 라벨 박스 줄은 검정 박스 위 흰 글씨라 외곽선을 빼야 글자가 뭉개지지 않는다.
     const lineStrokeFinal = decor.labelBox && isLast ? 0 : lineStroke;
-    if (decor.textShadow && decor.textShadow > 0.01) {
+    const hollow = Boolean(hook.hollow) && !(decor.labelBox && isLast) && lineStrokeFinal > 0.2;
+    const glow = Math.max(0, Math.min(1, hook.glow ?? 0));
+    if (decor.textShadow && decor.textShadow > 0.01 && glow < 0.01) {
       ctx.save();
       ctx.shadowColor = `rgba(0,0,0,${Math.min(0.6, decor.textShadow * 0.55)})`;
       ctx.shadowBlur = linePx * 0.22 * (0.6 + decor.textShadow);
@@ -690,12 +747,16 @@ export function drawHook(
       ctx.restore();
     } else {
       drawHookWords(ctx, words, widths, space, -total / 2, linePx * 0.35,
-        color, lineStrokeFinal, lineStrokeColor, lineFamily, linePx, bracketAccent);
+        color, lineStrokeFinal, lineStrokeColor, lineFamily, linePx, bracketAccent, hollow, glow);
     }
     ctx.restore();
   });
 
   if (decor.sparkles) drawSparkles(ctx, W, lay.blockTop, lay.blockHeight);
+  // 제목 아래 라벨 박스(민트 박스 템플릿의 '프롬프트 공개')
+  if (decor.footTag && decor.footTag.text.trim()) {
+    drawHookTag(ctx, hook, decor.footTag, W, lay.blockTop + lay.blockHeight, lay.fontPx, 'bottom');
+  }
   ctx.restore();
 }
 
@@ -724,11 +785,21 @@ function drawHookWords(
   family: string,
   sizePx: number,
   accent?: { color: string; extraStroke: number },
+  hollow = false,
+  glow = 0,
 ): void {
   if (!words.length) return;
   ctx.font = `400 ${sizePx}px "${family}", "Malgun Gothic", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
+  // 네온 글로우 — 외곽선 없이 같은 색 빛그림자가 번진다
+  const glowBlur = glow > 0.01 ? Math.max(4, sizePx * 0.7 * glow) : 0;
+  if (glowBlur > 0) {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = glowBlur;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  }
   let x = startX;
   words.forEach((word, i) => {
     const isBracket = Boolean(accent) && /^\[.*\]$/.test(word);
@@ -740,10 +811,160 @@ function drawHookWords(
       ctx.strokeStyle = strokeColor;
       ctx.strokeText(word, x, baseline);
     }
-    ctx.fillStyle = fill;
-    ctx.fillText(word, x, baseline);
+    // 속이 빈 글자(빈속 3D) — 외곽선이 있으면 안쪽은 비워 둔다
+    if (!hollow || sw <= 0.2) {
+      ctx.fillStyle = fill;
+      ctx.fillText(word, x, baseline);
+    }
     x += widths[i] + space;
   });
+  if (glowBlur > 0) {
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+  }
+}
+
+/** 줄마다 다른 폰트·크기·정렬을 반영해 제목 글자가 차지하는 사각형을 잰다. */
+function hookTextBounds(
+  ctx: CanvasRenderingContext2D,
+  hook: HookTitle,
+  lay: ReturnType<typeof computeHookLayout>,
+  W: number,
+  H: number,
+  decor: ReturnType<typeof hookDecorOf>,
+): { minX: number; maxX: number; minY: number; maxY: number } {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  lay.lines.forEach((line, i) => {
+    const lineFont = decor.lineFonts?.[i] ?? hook.font;
+    const lineFamily = fontFamilyName(lineFont, hook.weight);
+    const linePx = Math.max(6, lay.fontPx * (decor.lineSizes?.[i] ?? 1));
+    const words = splitWords(line.text);
+    const widths = measureWords(ctx, words, lineFamily, linePx);
+    const space = linePx * SPACE_ADVANCE;
+    const total = widths.reduce((a, b) => a + b, 0) + space * Math.max(0, words.length - 1);
+    const align = decor.lineAlign?.[i] ?? 'center';
+    const anchor = W / 2 + (decor.lineOffsets?.[i] ?? 0) * W;
+    const startX = align === 'left' ? anchor : align === 'right' ? anchor - total : anchor - total / 2;
+    const baseline = line.baseline + (decor.lineOffsetsY?.[i] ?? 0) * H;
+    minX = Math.min(minX, startX);
+    maxX = Math.max(maxX, startX + total);
+    minY = Math.min(minY, baseline - linePx * 0.9);
+    maxY = Math.max(maxY, baseline + linePx * 0.18);
+  });
+  if (!Number.isFinite(minX)) {
+    return { minX: W / 2, maxX: W / 2, minY: lay.blockTop, maxY: lay.blockTop + lay.blockHeight };
+  }
+  return { minX, maxX, minY, maxY };
+}
+
+/** 글자를 폭에 맞춰 나눈다(민트 박스 헤더의 제목 칸). */
+function wrapToWidth(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const out: string[] = [];
+  for (const rawLine of text.replace(/\r/g, '').split('\n')) {
+    const lineText = rawLine.trim();
+    if (!lineText) continue;
+    let line = '';
+    splitWords(lineText).forEach((word) => {
+      const cand = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(cand).width > maxW) {
+        out.push(line);
+        line = word;
+      } else {
+        line = cand;
+      }
+    });
+    if (line) out.push(line);
+  }
+  return out.length ? out : [''];
+}
+
+/**
+ * 크리에이터 민트 박스 헤더 — 왼쪽 민트 정사각 번호 칸 + 오른쪽 흰 제목 칸이
+ * 검정 테두리로 맞붙고, 아래에 민트 진행 바가 붙는다(레퍼런스 `IMG_2453`).
+ */
+function drawMintHeader(
+  ctx: CanvasRenderingContext2D,
+  hook: HookTitle,
+  lay: ReturnType<typeof computeHookLayout>,
+  W: number,
+  H: number,
+  header: MintHeader,
+  t: number,
+): void {
+  const S = Math.min(W, H);
+  const fontPx = lay.fontPx;
+  const h = Math.max(24, fontPx * Math.max(0.9, Math.min(2.4, header.height)));
+  const cellW = Math.max(h * 0.61, h * Math.max(0.7, Math.min(1.6, header.cell)));
+  const totalW = Math.min(W * 0.92, Math.max(cellW + h * 1.6, W * 0.86));
+  const x = (W - totalW) / 2;
+  const y = Math.max(h * 0.4, Math.min(H - h * 2, lay.blockTop));
+  const border = Math.max(1.5, S * 0.0042);
+  const family = fontFamilyName(hook.font, hook.weight);
+
+  ctx.save();
+  // 두 칸(맞붙은 직각 박스) — 민트 번호 칸 + 흰 제목 칸
+  ctx.fillStyle = header.accent;
+  ctx.fillRect(x, y, cellW, h);
+  ctx.fillStyle = header.fill;
+  ctx.fillRect(x + cellW, y, totalW - cellW, h);
+  ctx.strokeStyle = header.border;
+  ctx.lineWidth = border;
+  ctx.strokeRect(x + border / 2, y + border / 2, cellW - border, h - border);
+  ctx.strokeRect(x + cellW + border / 2, y + border / 2, totalW - cellW - border, h - border);
+
+  // 왼쪽 번호
+  const numPx = h * Math.max(0.34, Math.min(0.62, 0.52));
+  ctx.font = `400 ${numPx}px "${family}", "Malgun Gothic", sans-serif`;
+  ctx.fillStyle = header.ink;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText((header.number || '').slice(0, 3), x + cellW / 2, y + h / 2 + numPx * 0.04);
+
+  // 오른쪽 제목 — 칸 높이에 맞춰 크기를 줄이며 줄바꿈
+  const padX = h * 0.34;
+  const innerX = x + cellW + padX;
+  const innerW = Math.max(20, totalW - cellW - padX * 2);
+  let size = h * 0.56;
+  let lines: string[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    ctx.font = `400 ${size}px "${family}", "Malgun Gothic", sans-serif`;
+    lines = wrapToWidth(ctx, hook.title, innerW);
+    const lineH = size * 1.16;
+    if (lines.length * lineH <= h * 0.86) break;
+    size *= 0.92;
+  }
+  const lineH = size * 1.16;
+  const blockH = (lines.length - 1) * lineH + size;
+  const firstBaseline = y + (h - blockH) / 2 + size * 0.84;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = header.ink;
+  lines.forEach((line, i) => {
+    if (!line) return;
+    ctx.fillText(line, innerX, firstBaseline + i * lineH);
+  });
+
+  // 아래 민트 진행 바 — 제목이 떠 있는 동안 채워진다
+  if (header.bar > 0.001) {
+    const barH = Math.max(3, fontPx * Math.min(0.5, header.bar));
+    const gap = Math.max(2, fontPx * 0.12);
+    const barY = y + h + gap;
+    ctx.fillStyle = 'rgba(17,17,17,0.3)';
+    ctx.fillRect(x, barY, totalW, barH);
+    const start = hook.start ?? 0;
+    const span = hook.end != null ? Math.max(0.3, hook.end - start) : 3;
+    const f = Math.max(0, Math.min(1, (t - start) / span));
+    ctx.fillStyle = header.accent;
+    ctx.fillRect(x, barY, totalW * f, barH);
+    ctx.strokeStyle = header.border;
+    ctx.lineWidth = Math.max(1, border * 0.6);
+    ctx.strokeRect(x + border * 0.3, barY + border * 0.3, totalW - border * 0.6, barH - border * 0.6);
+  }
+
+  ctx.restore();
 }
 
 /** 제목 위 형광펜 태그 / 흰 라벨 박스 — 레시피 01·01-2·03 */
@@ -754,16 +975,21 @@ function drawHookTag(
   W: number,
   blockTop: number,
   fontPx: number,
+  position: 'top' | 'bottom' = 'top',
 ): void {
   const tagPx = Math.max(6, fontPx * tag.scale);
   const family = fontFamilyName(tag.font ?? hook.font, hook.weight);
   ctx.font = `400 ${tagPx}px "${family}", "Malgun Gothic", sans-serif`;
   const width = ctx.measureText(tag.text).width;
-  const padX = tagPx * 0.42;
+  const padX = tagPx * 0.8;
   const boxW = width + padX * 2;
   const boxH = tagPx * 1.5;
-  const centerX = W / 2;
-  const centerY = blockTop - (tag.gap * fontPx) - boxH / 2;
+  const centerX = W / 2 + (tag.offsetX ?? 0) * W;
+  // 위 태그는 제목 위로, 아래 태그는 제목 아래로 띄운다
+  const centerY =
+    position === 'top'
+      ? blockTop - tag.gap * fontPx - boxH / 2
+      : blockTop + tag.gap * fontPx + boxH / 2;
 
   ctx.save();
   ctx.translate(centerX, centerY);
@@ -777,7 +1003,30 @@ function drawHookTag(
     } else {
       ctx.rect(-boxW / 2, -boxH / 2, boxW, boxH);
     }
+    // 꼬리 달린 말풍선 태그 — 박스 아래로 짧은 꼬리를 이어 붙인다
+    const tagTail = tag.tail ?? 'none';
+    if (tagTail !== 'none') {
+      const tw = Math.min(boxW * 0.3, tagPx * 0.9);
+      const th = tagPx * 0.5;
+      const tx =
+        tagTail === 'bottom-left'
+          ? -boxW / 2 + boxW * 0.16
+          : tagTail === 'bottom-right'
+            ? boxW / 2 - boxW * 0.16 - tw
+            : -tw / 2;
+      ctx.moveTo(tx, boxH / 2 - 1);
+      ctx.lineTo(tx + tw, boxH / 2 - 1);
+      ctx.lineTo(tx + tw * 0.35, boxH / 2 + th);
+      ctx.closePath();
+    }
     ctx.fill();
+    // 얇은 검정 테두리 — 민트 박스 템플릿의 직각 라벨
+    const borderW = tag.borderWidth ?? 0;
+    if (borderW > 0) {
+      ctx.lineWidth = Math.max(1, tagPx * borderW);
+      ctx.strokeStyle = tag.borderColor ?? '#111111';
+      ctx.stroke();
+    }
   }
   ctx.font = `400 ${tagPx}px "${family}", "Malgun Gothic", sans-serif`;
   ctx.textAlign = 'center';

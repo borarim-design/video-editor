@@ -15,6 +15,7 @@ import {
   DEFAULT_HOOK,
   type ColorChipDef,
   type HookPresetDef,
+  type PresetDef,
 } from './presets';
 
 /** 프리셋이 쓰는 폰트를 미리 불러온다(줄별·태그 폰트 포함) */
@@ -60,6 +61,35 @@ export function hookTextPatch(
     boxColor: style.boxColor ?? text.boxColor,
     boxOpacity: style.boxOpacity ?? text.boxOpacity,
     hookStyle,
+  };
+}
+
+/**
+ * 본문 자막 프리셋(PRESETS) → TextDoc 패치.
+ * 예전에는 `preset` id 만 바꿔서 색·외곽선이 그대로였다 — 이제 프리셋이 정한
+ * 글자색·외곽선·박스·빈속·글로우를 한 번에 얹는다. 폰트·크기는 사용자가 고른 값을 지킨다.
+ */
+export function subtitleTextPatch(def: PresetDef, text: TextDoc): Partial<TextDoc> {
+  const s = def.style;
+  if (s.font) {
+    const family = FONT_CATALOG.find((f) => f.id === s.font);
+    void ensureFont(s.font, s.weight ?? family?.defaultWeight ?? 'regular');
+  }
+  return {
+    preset: def.id,
+    hook: false,
+    ...(s.color ? { color: s.color } : {}),
+    ...(s.accent ? { accent: s.accent } : {}),
+    ...(s.strokeColor ? { strokeColor: s.strokeColor } : {}),
+    ...(s.strokeWidth != null ? { strokeWidth: s.strokeWidth } : {}),
+    ...(s.boxColor ? { boxColor: s.boxColor } : {}),
+    ...(s.boxOpacity != null ? { boxOpacity: s.boxOpacity } : {}),
+    ...(s.font ? { font: s.font } : {}),
+    ...(s.weight ? { weight: s.weight } : {}),
+    hollow: s.hollow ?? false,
+    glow: Math.max(0, Math.min(1, s.glow ?? 0)),
+    shadow: s.shadow ?? text.shadow ?? 0.1,
+    boxTail: s.boxTail ?? 'none',
   };
 }
 

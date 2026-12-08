@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { VideoPool } from '../engine/media';
 import { onStickerImageLoaded } from '../lib/stickers';
+import { DEFAULT_OVERLAYS } from '../lib/presets';
 import { layoutSlots, totalDuration, type ProjectDoc } from '../engine/timeline';
 import { isLocked, setLocked, type LockKind } from '../lib/locks';
 
@@ -43,6 +44,8 @@ interface EditorState {
   setSelectedMaskId: (id: string | null) => void;
   selectedStickerId: string | null;
   setSelectedStickerId: (id: string | null) => void;
+  selectedBubbleId: string | null;
+  setSelectedBubbleId: (id: string | null) => void;
   selectedAudioId: string | null;
   setSelectedAudioId: (id: string | null) => void;
 
@@ -84,7 +87,13 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     texts: [],
     masks: [],
     stickers: [],
+    bubbles: [],
     audio: [],
+    overlays: {
+      ...DEFAULT_OVERLAYS,
+      browserFrame: { ...DEFAULT_OVERLAYS.browserFrame! },
+      pixelFrame: { ...DEFAULT_OVERLAYS.pixelFrame! },
+    },
     grade: {
       look: 'none',
       lookAmount: 100,
@@ -105,6 +114,7 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
   const [selectedTextId, setSelectedTextId] = useState<string | null>(null);
   const [selectedMaskId, setSelectedMaskId] = useState<string | null>(null);
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null);
+  const [selectedBubbleId, setSelectedBubbleId] = useState<string | null>(null);
   const [selectedAudioId, setSelectedAudioId] = useState<string | null>(null);
 
   const [playing, setPlaying] = useState(false);
@@ -420,6 +430,8 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     setSelectedMaskId,
     selectedStickerId,
     setSelectedStickerId,
+    selectedBubbleId,
+    setSelectedBubbleId,
     selectedAudioId,
     setSelectedAudioId,
     playing,

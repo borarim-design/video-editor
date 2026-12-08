@@ -12,7 +12,7 @@
 import { FrameRate, Rational } from './rational';
 import { type Animation, type AnimSpec, type Transform, IDENTITY_TRANSFORM } from './ease';
 import { type GradeSpec } from './looks';
-import type { HookTitle, Preset } from '../types';
+import type { BoxTail, BubbleStickerDoc, HookTitle, OverlayState, Preset } from '../types';
 
 export type TransitionType = 'cut' | 'crossfade' | 'slide' | 'zoom' | 'flash';
 
@@ -90,6 +90,14 @@ export interface TextDoc {
   boxColor: string;
   /** 단어 하이라이트 프리셋 */
   preset: Preset;
+  /** 속이 빈 글자(외곽선만) — 없으면 false */
+  hollow?: boolean;
+  /** 네온 글로우 세기 0~1 — 없으면 0 */
+  glow?: number;
+  /** 아래로 떨어지는 그림자 세기(글자 크기 대비) — 없으면 기본 0.1 */
+  shadow?: number;
+  /** 자막 박스 꼬리 — 없으면 꼬리 없음 */
+  boxTail?: BoxTail;
   anim: AnimSpec;
   /** 후킹 타이틀(릴스 상단 고정 헤드라인)로 그릴지 */
   hook: boolean;
@@ -210,8 +218,12 @@ export interface ProjectDoc {
   texts: TextDoc[];
   masks: MaskDoc[];
   stickers: StickerDoc[];
+  /** 말풍선 스티커 — 사진 스티커 위에 얹는다. 없으면(옛 프로젝트) 없음. */
+  bubbles?: BubbleStickerDoc[];
   audio: AudioDoc[];
   grade: GradeSpec;
+  /** 감성 위젯 · 프레임 장식 — 없으면(옛 프로젝트) 기본값(모두 꿼짐) */
+  overlays?: OverlayState;
   /** 클립 사이 무음 기본값 등 */
   masterVolume: number;
 }
@@ -477,6 +489,7 @@ export function emptyProject(width = 1080, height = 1920): ProjectDoc {
     texts: [],
     masks: [],
     stickers: [],
+    bubbles: [],
     audio: [],
     grade: { look: 'none', lookAmount: 100, adjust: { exposure: 0, brightness: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, vignette: 0, grain: 0 } },
     masterVolume: 1,
