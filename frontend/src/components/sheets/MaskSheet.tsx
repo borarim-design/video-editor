@@ -46,8 +46,9 @@ export function MaskSheet({ onClose }: { onClose: () => void }) {
     };
     setProject((prev) => ({ ...prev, masks: [...prev.masks, created] }));
     setSelectedMaskId(created.id);
+    markLocked('mask', created.id);
     showToast('모자이크를 얹었어요 — 미리보기에서 끌어 옮기세요');
-  }, [duration, getTime, setProject, setSelectedMaskId, showToast]);
+  }, [duration, getTime, markLocked, setProject, setSelectedMaskId, showToast]);
 
   const addKey = useCallback(() => {
     if (!selected) return;

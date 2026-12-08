@@ -60,8 +60,9 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
     if (created.end > duration && duration > 0.5) created.end = Math.max(created.start + 0.6, duration);
     setProject((prev) => ({ ...prev, texts: [...prev.texts, created] }));
     setSelectedTextId(created.id);
+    markLocked('text', created.id);
     showToast(hookMode ? '후킹 타이틀을 얹었어요 — 글자를 고쳐 보세요' : '자막을 얹었어요');
-  }, [duration, getTime, hookMode, setProject, setSelectedTextId, showToast]);
+  }, [duration, getTime, hookMode, markLocked, setProject, setSelectedTextId, showToast]);
 
   const list = project.texts.filter((t) => t.hook === hookMode);
 
