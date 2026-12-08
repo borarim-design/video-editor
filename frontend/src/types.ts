@@ -195,6 +195,8 @@ export interface HookExtrude {
   color: string;
   /** 두 번째 겹 색(있으면 조금 더 멀리 깔린다) */
   color2?: string;
+  /** 바닥 그림자 세기(0~1) — 겹 아래로 번지는 진한 그림자. 없으면 안 그린다 */
+  shadow?: number;
 }
 
 /** 아치형 장식 문구 — 레시피 02 상단의 곡선 문구 */

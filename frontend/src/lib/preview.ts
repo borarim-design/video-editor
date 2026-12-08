@@ -28,6 +28,12 @@ import { hookDecorOf } from './presets';
 import { drawStickers, type StickerDrawOptions } from './stickers';
 import { drawOverlays } from './widgets';
 
+/** 3D 레이어드 겹의 가로 이동 비율 — 세로 이동(1)에 대한 값. 거의 아래로만 쌓아야
+ *  글자가 두 번 겹쳐 찍힌 것처럼 보이지 않는다(레퍼런스 제주 3D 도 아래 방향). */
+const EXTRUDE_SHIFT_X = 0.2;
+/** 3D 겹 바닥 그림자의 잉크색 — 겹 뒤에 가려지는 부분이라 어둡게 둔다. */
+const EXTRUDE_SHADOW_INK = '#0B1E33';
+
 export function fontFamilyOf(fontId: string, weight: string): string {
   return fontFamilyName(fontId, weight);
 }
@@ -643,12 +649,31 @@ export function drawHook(
     }
 
     // 3D 레이어드 그림자(레시피 02) — 아래·오른쪽으로 파스텔 겹을 깐다.
+    // 겹 두께·오프셋은 모두 그 줄 글자 크기(linePx) 비례라 미리보기(작은 캔버스)와
+    // 내보내기(큰 캔버스)·연락 시트가 어떤 크기에서도 같은 비율로 보인다.
     if (decor.extrude) {
+      const depthPx = Math.max(0, decor.extrude.depth) * linePx;
       const steps = 6;
+      // 바닥 그림자 — 파스텔 겹 아래로 번지는 진한 그림자. 밝은 배경에서도
+      // 흰 글씨 윤곽이 살아 있게 한다(그림자 본체는 겹 뒤에 완전히 가린다).
+      const shadowAmt = decor.extrude.shadow ?? 0;
+      if (shadowAmt > 0.001 && depthPx > 0.5) {
+        ctx.save();
+        // 그림자 본체는 가장 먼 겹과 같은 자리에 깔아 겹에 완전히 가리고,
+        // 번진 부분만 겹 둘레로 비치게 한다.
+        // 그림자는 겹 *아래*로만 떨어지게 오프셋을 크게 준다 — 위로 번지면
+        // 작은 미리보기에서 글자가 두 겹으로 겹쳐 보인다.
+        ctx.shadowColor = `rgba(6,18,38,${Math.min(0.6, 0.42 * shadowAmt)})`;
+        ctx.shadowBlur = depthPx * 0.5;
+        ctx.shadowOffsetY = depthPx * 0.62;
+        drawHookWords(ctx, words, widths, space, -total / 2 + depthPx * EXTRUDE_SHIFT_X, linePx * 0.35 + depthPx,
+          EXTRUDE_SHADOW_INK, 0, lineStrokeColor, lineFamily, linePx);
+        ctx.restore();
+      }
       for (let k = steps; k >= 1; k -= 1) {
-        const f = (k / steps) * decor.extrude.depth * linePx;
+        const f = (k / steps) * depthPx;
         const layerColor = k === steps && decor.extrude.color2 ? decor.extrude.color2 : decor.extrude.color;
-        drawHookWords(ctx, words, widths, space, -total / 2 + f * 0.45, linePx * 0.35 + f,
+        drawHookWords(ctx, words, widths, space, -total / 2 + f * EXTRUDE_SHIFT_X, linePx * 0.35 + f,
           layerColor, 0, lineStrokeColor, lineFamily, linePx);
       }
     }

@@ -271,7 +271,7 @@ export const HOOK_PRESETS: HookPresetDef[] = [
     sampleTitle: '근데 저 네일을 했는데',
     sampleSub: '',
     style: {
-      yPercent: 47, fontSize: 4.5, subSize: 2.2, color: '#FFFFFF', accent: '#FFFFFF',
+      yPercent: 47, fontSize: 5.2, subSize: 2.2, color: '#FFFFFF', accent: '#FFFFFF',
       accentLine: 0, strokeWidth: 0, skew: 0,
       font: 'elandchoice', weight: 'regular', lineHeight: 1.24,
       boxOpacity: 0, pillOpacity: 0,
@@ -279,7 +279,7 @@ export const HOOK_PRESETS: HookPresetDef[] = [
         ...DEFAULT_DECOR,
         tag: {
           text: '급화제전환', background: '#FFFFFF', color: '#111111',
-          rotate: 0, gap: 0.4, scale: 0.55, font: 'hankyoreh', radius: 0.1,
+          rotate: 0, gap: 0.42, scale: 0.8, font: 'hankyoreh', radius: 0.1,
         },
         textShadow: 0.5,
       },
@@ -293,8 +293,8 @@ export const HOOK_PRESETS: HookPresetDef[] = [
     sampleTitle: '제주\n감성여행',
     sampleSub: '',
     style: {
-      yPercent: 26, fontSize: 11.4, subSize: 2.4, color: '#FFFFFF', accent: '#F7E7C6',
-      accentLine: 0, strokeColor: '#CFE7F7', strokeWidth: 0.05, skew: 0,
+      yPercent: 26, fontSize: 11.4, subSize: 2.4, color: '#FFFFFF', accent: '#FFFFFF',
+      accentLine: 0, strokeColor: '#12395B', strokeWidth: 0.03, skew: 0,
       font: 'blackhan', weight: 'regular', lineHeight: 0.98,
       boxOpacity: 0, pillOpacity: 0,
       decor: {
@@ -303,9 +303,9 @@ export const HOOK_PRESETS: HookPresetDef[] = [
           text: '✳ 무덕이 코스추천 ✳', color: '#FFFFFF', size: 0.3, curve: 0.45,
           gap: 0.52, strokeColor: '#8FC3E8', strokeWidth: 0.03,
         },
-        lineColors: ['#FFFFFF', '#F7E7C6'],
+        lineColors: ['#FFFFFF', '#FFFFFF'],
         lineSizes: [1.04, 0.9],
-        extrude: { depth: 0.17, color: '#A9D6F2', color2: '#F7B8D2' },
+        extrude: { depth: 0.12, color: '#8CC9EE', color2: '#F0C89A', shadow: 0.9 },
         textShadow: 0.18,
       },
     },
