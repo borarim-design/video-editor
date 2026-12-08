@@ -4,11 +4,59 @@ import { ANIM_PRESETS, DEFAULT_ANIM, type AnimSpec } from '../../engine/ease';
 import type { TextDoc } from '../../engine/timeline';
 import { FONT_CATALOG } from '../../lib/font-catalog';
 import { ensureFont, fontFamilyName } from '../../lib/fonts';
-import { DEFAULT_HOOK, DEFAULT_STYLE, PRESETS } from '../../lib/presets';
+import {
+  COLOR_CHIPS,
+  DEFAULT_DECOR,
+  DEFAULT_HOOK,
+  DEFAULT_STYLE,
+  HOOK_PRESETS,
+  PRESETS,
+  type HookPresetDef,
+} from '../../lib/presets';
+import type { HookTitle } from '../../types';
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, ColorRow, Label, RangeRow, SheetShell } from './common';
 
 const STYLE_PRESETS = PRESETS.map((preset) => ({ id: preset.id, label: preset.name }));
+
+/** 후킹 프리셋을 TextDoc 에 얹는 값으로 바꾼다 — 장식은 hookStyle 로 남긴다. */
+function hookPatch(def: HookPresetDef, text: TextDoc): Partial<TextDoc> {
+  const style = def.style;
+  const decor = { ...DEFAULT_DECOR, ...(style.decor ?? {}) };
+  const hookStyle: Partial<HookTitle> = {
+    ...style,
+    decor,
+    speedLines: { ...DEFAULT_HOOK.speedLines, ...(style.speedLines ?? {}), enabled: false },
+  };
+  return {
+    hook: true,
+    hookPreset: def.id,
+    text: def.sampleTitle,
+    fontSize: style.fontSize ?? text.fontSize,
+    y: (style.yPercent ?? 24) / 100,
+    font: style.font ?? text.font,
+    weight: style.weight ?? text.weight,
+    color: style.color ?? text.color,
+    accent: style.accent ?? text.accent,
+    strokeColor: style.strokeColor ?? text.strokeColor,
+    strokeWidth: style.strokeWidth ?? text.strokeWidth,
+    boxColor: style.boxColor ?? text.boxColor,
+    boxOpacity: style.boxOpacity ?? text.boxOpacity,
+    hookStyle,
+  };
+}
+
+/** 프리셋이 쓰는 폰트를 미리 불러온다(태그·줄별 폰트 포함) */
+function preloadPresetFonts(def: HookPresetDef): void {
+  const ids = new Set<string>();
+  if (def.style.font) ids.add(def.style.font);
+  def.style.decor?.lineFonts?.forEach((id) => ids.add(id));
+  if (def.style.decor?.tag?.font) ids.add(def.style.decor.tag.font);
+  ids.forEach((id) => {
+    const family = FONT_CATALOG.find((f) => f.id === id);
+    void ensureFont(id, family?.defaultWeight ?? 'regular');
+  });
+}
 
 function newText(options: { hook: boolean; start: number; text: string }): TextDoc {
   const base = options.hook ? DEFAULT_HOOK : DEFAULT_STYLE;
@@ -66,6 +114,48 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
 
   const list = project.texts.filter((t) => t.hook === hookMode);
 
+  /** 후킹 프리셋 칩 — 선택된 타이틀에 얹고, 없으면 새로 만든다. */
+  const applyHookPresetChip = useCallback(
+    (def: HookPresetDef) => {
+      preloadPresetFonts(def);
+      if (selected) {
+        patch(selected.id, hookPatch(def, selected));
+        seek(selected.start + 0.05);
+        showToast(`${def.name} 적용 — 글자를 고쳐 쓰세요`);
+        return;
+      }
+      const start = Math.min(getTime(), Math.max(0, duration - 0.3));
+      const seeded = newText({ hook: true, start, text: def.sampleTitle });
+      const created: TextDoc = { ...seeded, ...hookPatch(def, seeded) } as TextDoc;
+      if (created.end > duration && duration > 0.5) created.end = Math.max(created.start + 0.6, duration);
+      setProject((prev) => ({ ...prev, texts: [...prev.texts, created] }));
+      setSelectedTextId(created.id);
+      markLocked('text', created.id);
+      seek(created.start + 0.05);
+      showToast(`${def.name} 로 타이틀을 얹었어요`);
+    },
+    [duration, getTime, markLocked, patch, seek, selected, setProject, setSelectedTextId, showToast],
+  );
+
+  /** 컬러 조합 칩 — 글자색·배경·폰트를 한 번에 */
+  const applyColorChip = useCallback(
+    (chipId: string) => {
+      if (!selected) return;
+      const chip = COLOR_CHIPS.find((c) => c.id === chipId);
+      if (!chip) return;
+      void ensureFont(chip.font, chip.weight);
+      patch(selected.id, {
+        font: chip.font,
+        weight: chip.weight,
+        color: chip.color,
+        boxColor: chip.background,
+        boxOpacity: 1,
+        strokeWidth: 0,
+      });
+    },
+    [patch, selected],
+  );
+
   return (
     <SheetShell
       title={hookMode ? '후킹 타이틀' : '자막'}
@@ -100,6 +190,31 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
         ))}
       </div>
 
+      {hookMode ? (
+        <div>
+          <Label>캡컷 레시피 타이틀</Label>
+          <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5 scroll-thin">
+            {HOOK_PRESETS.map((def) => (
+              <button
+                key={def.id}
+                type="button"
+                data-testid={`hook-preset-${def.id}`}
+                title={def.tagline}
+                onClick={() => applyHookPresetChip(def)}
+                className={`shrink-0 whitespace-nowrap rounded-lg border px-2 py-1.5 text-left text-[10px] font-semibold leading-tight ${
+                  selected?.hookPreset === def.id
+                    ? 'border-neon bg-neon/20 text-white'
+                    : 'border-studio-600 bg-studio-800/60 text-studio-200'
+                }`}
+              >
+                <span className="mr-0.5">{def.emoji}</span>
+                {def.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {selected ? (
         <div className="space-y-2">
           <textarea
@@ -111,12 +226,52 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
             className="field max-h-[64px] resize-none py-1.5 text-sm leading-snug"
           />
 
+          {hookMode ? null : (
+            <div>
+              <Label>스타일</Label>
+              <div className="mt-1">
+                <Chips value={selected.preset} options={STYLE_PRESETS} onChange={(v) => patch(selected.id, { preset: v })} scroll />
+              </div>
+            </div>
+          )}
+
+          {/* 컬러 조합 — 글자색·배경·폰트를 한 번에 (2026-11-27 @taptap_mkt 카드) */}
           <div>
-            <Label>스타일</Label>
-            <div className="mt-1">
-              <Chips value={selected.preset} options={STYLE_PRESETS} onChange={(v) => patch(selected.id, { preset: v })} scroll />
+            <Label>컬러 조합</Label>
+            <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5 scroll-thin">
+              {COLOR_CHIPS.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  data-testid={`color-chip-${chip.id}`}
+                  title={chip.substitutedFrom ? `${chip.substitutedFrom} 대신 가장 가까운 폰트` : chip.name}
+                  onClick={() => applyColorChip(chip.id)}
+                  className="shrink-0 rounded-lg border border-studio-600 px-2 py-1 text-[10px] font-semibold"
+                  style={{ background: chip.background, color: chip.color }}
+                >
+                  {chip.name}
+                </button>
+              ))}
             </div>
           </div>
+
+          {hookMode && selected.hookStyle?.decor?.tag ? (
+            <label className="block">
+              <Label>태그 문구</Label>
+              <input
+                value={selected.hookStyle.decor.tag.text}
+                data-testid="hook-tag-input"
+                onChange={(event) => {
+                  const style = selected.hookStyle ?? {};
+                  const decor = { ...DEFAULT_DECOR, ...(style.decor ?? {}) };
+                  patch(selected.id, {
+                    hookStyle: { ...style, decor: { ...decor, tag: { ...decor.tag!, text: event.target.value } } },
+                  }, false);
+                }}
+                className="field mt-1 w-full py-1 text-[11px]"
+              />
+            </label>
+          ) : null}
 
           {/* 폰트는 그 폰트의 글씨로 보이는 가로 스크롤 칩 — 키보드가 올라와도 한 줄 */}
           <div>

@@ -11,7 +11,7 @@
  */
 import { outputGeometry, type Geometry } from '../lib/layout';
 import { drawSubtitles, drawHook } from '../lib/preview';
-import { DEFAULT_HOOK, DEFAULT_STYLE } from '../lib/presets';
+import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_STYLE, HOOK_PRESETS } from '../lib/presets';
 import { drawStickers } from '../lib/stickers';
 import type { Cue, HookTitle, ImageSticker, SubtitleStyle } from '../types';
 import {
@@ -256,10 +256,23 @@ function styleFor(text: TextDoc): SubtitleStyle {
 }
 
 function hookFor(text: TextDoc): HookTitle {
-  return {
+  // 프리셋의 장식(태그·줄 배치·3D)까지 살리고, 줄 값(텍스트 시트에서 고친 폰트·색)은 그 위에 덮는다.
+  const def = text.hookPreset ? HOOK_PRESETS.find((p) => p.id === text.hookPreset) : null;
+  const stored = text.hookStyle ?? {};
+  const merged = {
     ...DEFAULT_HOOK,
+    ...(def?.style ?? {}),
+    ...stored,
+  } as HookTitle;
+  const decor = {
+    ...DEFAULT_DECOR,
+    ...(def?.style.decor ?? {}),
+    ...(stored.decor ?? {}),
+  };
+  return {
+    ...merged,
     enabled: true,
-    preset: 'plain',
+    preset: (text.hookPreset as HookTitle['preset'] | undefined) ?? 'plain',
     title: text.text,
     start: text.start,
     end: text.end,
@@ -273,7 +286,11 @@ function hookFor(text: TextDoc): HookTitle {
     strokeWidth: text.strokeWidth,
     boxColor: text.boxColor,
     boxOpacity: text.boxOpacity,
-    speedLines: { ...DEFAULT_HOOK.speedLines, enabled: false },
+    speedLines: { ...(merged.speedLines ?? DEFAULT_HOOK.speedLines) },
+    decor: {
+      ...decor,
+      barColors: decor.barColors?.length ? [...decor.barColors] : [...DEFAULT_DECOR.barColors],
+    },
   };
 }
 

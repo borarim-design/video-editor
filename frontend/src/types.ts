@@ -13,7 +13,21 @@ export interface Cue {
   words: Word[];
 }
 
-export type Preset = 'highlight' | 'bounce' | 'box' | 'outline' | 'jiggle' | 'plain';
+export type Preset =
+  | 'highlight'
+  | 'bounce'
+  | 'box'
+  | 'outline'
+  | 'jiggle'
+  | 'plain'
+  /** 캡컷 레시피 01 — 컬러 채우기 + 반전(검정) 외곽선 */
+  | 'cut-fill-outline'
+  /** 캡컷 레시피 03 — 라임그린 채우기 + 두꺼운 검정 외곽선 */
+  | 'cut-lime'
+  /** 캡컷 레시피 05 — 무테 클린 흰 글씨 */
+  | 'cut-clean'
+  /** 캡컷 레시피 01-2 — 흰 라운드 라벨 박스 */
+  | 'cut-white-label';
 export type Aspect = 'original' | '9:16' | '1:1' | '16:9' | '4:5' | '3:4';
 export type MaskMode = 'blur' | 'pixelate';
 export type MaskShape = 'rect' | 'ellipse' | 'circle';
@@ -142,10 +156,60 @@ export type HookPreset =
   | 'color-outline-badge'
   | 'torn-paper'
   | 'travel-bracket'
+  /** 캡컷 자막 레시피 01~05 (2026-12-01 보라님이 보낸 스크린샷) */
+  | 'cut-01'
+  | 'cut-01b'
+  | 'cut-02'
+  | 'cut-03'
+  | 'cut-04'
+  | 'cut-05'
   | 'plain';
 
 /** 줄 배경 바 모양 — 둥근 형광펜 바 / 찢어진 종이 조각 */
 export type BarShape = 'rounded' | 'torn';
+
+/** 제목 위에 얹는 기울어진 태그 — 형광펜 태그·흰 라벨 박스 */
+export interface HookTag {
+  text: string;
+  /** 배경색. 'none' 이면 배경 없이 글자만 */
+  background: string;
+  color: string;
+  /** 기울기(도). 레시피 01 은 -4° */
+  rotate: number;
+  /** 제목 블록 위로 띄우는 거리(본문 글자 크기 대비) */
+  gap: number;
+  /** 본문 글자 크기 대비 배율 */
+  scale: number;
+  /** 태그 글꼴 id — 없으면 본문 글꼴 */
+  font?: string;
+  /** 모서리 둥글기(글자 크기 대비) */
+  radius?: number;
+  strokeColor?: string;
+  strokeWidth?: number;
+}
+
+/** 3D 레이어드 그림자 — 레시피 02 의 파스텔 입체 */
+export interface HookExtrude {
+  /** 아래·오른쪽으로 쌓는 거리(글자 크기 대비) */
+  depth: number;
+  color: string;
+  /** 두 번째 겹 색(있으면 조금 더 멀리 깔린다) */
+  color2?: string;
+}
+
+/** 아치형 장식 문구 — 레시피 02 상단의 곡선 문구 */
+export interface HookArcText {
+  text: string;
+  color: string;
+  /** 본문 글자 크기 대비 배율 */
+  size: number;
+  /** 곡률(0.05~0.8). 클수록 둥글게 휜다 */
+  curve: number;
+  /** 제목 블록 위로 띄우는 거리(본문 글자 크기 대비) */
+  gap: number;
+  strokeColor?: string;
+  strokeWidth?: number;
+}
 
 /**
  * 후킹 타이틀 장식(레퍼런스 템플릿 반영).
@@ -167,6 +231,32 @@ export interface HookDecor {
   labelBoxTextColor: string;
   /** 종이 바에 옅은 그림자 */
   paperShadow: boolean;
+  /** 제목 위 태그(형광펜·라벨 박스) */
+  tag?: HookTag | null;
+  /** 줄별 채우기 색 — 없으면 color/accent */
+  lineColors?: string[];
+  /** 줄별 외곽선 색 — 없으면 strokeColor */
+  lineStrokeColors?: string[];
+  /** 줄별 폰트 id — 없으면 hook.font */
+  lineFonts?: string[];
+  /** 줄별 글자 크기 배율 — 없으면 1 */
+  lineSizes?: number[];
+  /** 줄별 가로 정렬 — 기준점은 lineOffsets 로 옮긴다 */
+  lineAlign?: ('center' | 'left' | 'right')[];
+  /** 줄별 가로 이동(프레임 폭 대비) */
+  lineOffsets?: number[];
+  /** 줄별 세로 이동(프레임 높이 대비) */
+  lineOffsetsY?: number[];
+  /** 줄별 회전(도) */
+  lineRotate?: number[];
+  /** 3D 레이어드 그림자 */
+  extrude?: HookExtrude | null;
+  /** 아치형 장식 문구 */
+  arcText?: HookArcText | null;
+  /** 별 장식(레시피 04) */
+  sparkles?: boolean;
+  /** 글자 뒤 부드러운 그림자(0~1) */
+  textShadow?: number;
 }
 
 /** 릴스 상단 후킹 타이틀(오프닝/고정 헤드라인) */

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>모두비 컷 · 자막·타이틀 프리셋 한눈에</title>
+    <link rel="icon" href="./favicon.svg" />
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #0b0d12; color: #f2f4f8; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+      header { padding: 22px 26px 8px; }
+      h1 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.01em; }
+      p.sub { margin: 0; color: #98a2b3; font-size: 12px; line-height: 1.6; }
+      section { padding: 14px 26px 6px; }
+      h2 { margin: 0 0 10px; font-size: 13px; color: #ffd84d; letter-spacing: 0.04em; text-transform: uppercase; }
+      .grid { display: flex; flex-wrap: wrap; gap: 14px; }
+      .card { width: 180px; }
+      .card canvas { width: 180px; height: 320px; display: block; border-radius: 10px; border: 1px solid #232936; }
+      .name { margin-top: 5px; font-size: 11px; font-weight: 700; line-height: 1.35; }
+      .id { font-size: 9px; color: #7c879b; font-family: ui-monospace, monospace; }
+      .wide .card { width: 240px; }
+      .wide .card canvas { width: 240px; height: 135px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>모두비 컷 — 자막 · 타이틀 프리셋</h1>
+      <p class="sub">
+        2026-12-01 캡컷 자막 레시피 6장 · 2026-11-27 @taptap_mkt 컬러 조합 8종을 실제 캔버스 렌더러로 그린 확인용 페이지입니다.
+      </p>
+    </header>
+    <div id="root"></div>
+    <script type="module" src="/src/gallery.tsx"></script>
+  </body>
+</html>

@@ -483,7 +483,7 @@ export function drawHook(
   const end = hook.end;
   if (t < start - 1e-6) return;
   if (end != null && t > end + 1e-6) return;
-  if (!hook.title.trim() && !hook.subtext.trim() && !hook.speedLines.enabled) return;
+  if (!hook.title.trim() && !hook.subtext.trim() && !hook.speedLines.enabled && !hookDecorOf(hook).tag?.text) return;
 
   if (hook.speedLines.enabled) drawSpeedLines(ctx, W, H, hook.speedLines);
 
@@ -537,9 +537,15 @@ export function drawHook(
       subPx, hook.subColor, 0, hook.strokeColor, family);
   });
 
+  // 위쪽 장식 — 아치 문구(레시피 02)와 태그(레시피 01·01-2·03)
+  if (decor.arcText && decor.arcText.text.trim()) {
+    drawArcText(ctx, decor.arcText, W, lay.blockTop, lay.fontPx);
+  }
+  if (decor.tag && decor.tag.text.trim()) {
+    drawHookTag(ctx, hook, decor.tag, W, lay.blockTop, lay.fontPx);
+  }
+
   const strokeW = hook.strokeWidth * lay.fontPx;
-  const barH = lay.fontPx * (decor.barShape === 'torn' ? 1.68 : 1.42);
-  const barPadX = lay.fontPx * decor.barPadX;
   const labelPad = lay.fontPx * 0.22;
   const bracketAccent = { color: hook.accent, extraStroke: lay.fontPx * 0.035 };
 
@@ -550,35 +556,55 @@ export function drawHook(
       : null;
     const lightBar = barColor ? colorLuminance(barColor) > 0.62 : false;
 
-    let color = line.isAccent ? hook.accent : hook.color;
-    if (barColor && lightBar) color = '#141414';
+    // 줄별 스타일(없으면 예전과 같은 값 — 기존 프리셋 결과가 바뀌지 않는다)
+    const lineFont = decor.lineFonts?.[i] ?? hook.font;
+    const lineFamily = fontFamilyName(lineFont, hook.weight);
+    const linePx = Math.max(6, lay.fontPx * (decor.lineSizes?.[i] ?? 1));
+    const words = splitWords(line.text);
+    const widths = measureWords(ctx, words, lineFamily, linePx);
+    const space = linePx * SPACE_ADVANCE;
+    const total = widths.reduce((a, b) => a + b, 0) + space * Math.max(0, words.length - 1);
+    const align = decor.lineAlign?.[i] ?? 'center';
+    const anchor = W / 2 + (decor.lineOffsets?.[i] ?? 0) * W;
+    const startX = align === 'left' ? anchor : align === 'right' ? anchor - total : anchor - total / 2;
+    const baseline = line.baseline + (decor.lineOffsetsY?.[i] ?? 0) * H;
+    const centerX = startX + total / 2;
+    const centerY = baseline - linePx * 0.35;
+
+    let color = decor.lineColors?.[i] ?? (line.isAccent ? hook.accent : hook.color);
+    if (barColor && lightBar && !decor.lineColors?.length) color = '#141414';
     if (decor.labelBox && isLast) color = decor.labelBoxTextColor;
+    const lineStrokeColor = decor.lineStrokeColors?.[i] ?? hook.strokeColor;
+    const lineStroke = strokeW * (linePx / lay.fontPx);
+    const barH = linePx * (decor.barShape === 'torn' ? 1.68 : 1.42);
+    const barPadX = linePx * decor.barPadX;
 
     ctx.save();
-    ctx.translate(W / 2, line.baseline - lay.fontPx * 0.35);
-    if (Math.abs(hook.skew) > 0.01) ctx.rotate((hook.skew * Math.PI) / 180);
+    ctx.translate(centerX, centerY);
+    const rotation = hook.skew + (decor.lineRotate?.[i] ?? 0);
+    if (Math.abs(rotation) > 0.01) ctx.rotate((rotation * Math.PI) / 180);
 
     if (barColor) {
-      const x0 = -line.width / 2 - barPadX;
-      const w0 = line.width + barPadX * 2;
-      const y0 = -barH / 2;
+      const bx = -total / 2 - barPadX;
+      const bw = total + barPadX * 2;
+      const by = -barH / 2;
       const seed = fnv1a(`${line.text}#${i}`);
 
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, decor.barOpacity));
       if (decor.paperShadow) {
         ctx.shadowColor = 'rgba(0,0,0,0.28)';
-        ctx.shadowBlur = lay.fontPx * 0.14;
-        ctx.shadowOffsetY = lay.fontPx * 0.06;
+        ctx.shadowBlur = linePx * 0.14;
+        ctx.shadowOffsetY = linePx * 0.06;
       }
       ctx.fillStyle = barColor;
-      if (decor.barShape === 'torn') tornPaperPath(ctx, x0, y0, w0, barH, seed);
+      if (decor.barShape === 'torn') tornPaperPath(ctx, bx, by, bw, barH, seed);
       else {
         ctx.beginPath();
         if (typeof ctx.roundRect === 'function') {
-          ctx.roundRect(x0, y0, w0, barH, lay.fontPx * decor.barRadius);
+          ctx.roundRect(bx, by, bw, barH, linePx * decor.barRadius);
         } else {
-          ctx.rect(x0, y0, w0, barH);
+          ctx.rect(bx, by, bw, barH);
         }
       }
       ctx.fill();
@@ -588,14 +614,14 @@ export function drawHook(
       if (lightBar) {
         ctx.save();
         ctx.strokeStyle = 'rgba(20,20,20,0.7)';
-        ctx.lineWidth = Math.max(1, lay.fontPx * 0.016);
-        if (decor.barShape === 'torn') tornPaperPath(ctx, x0, y0, w0, barH, seed);
+        ctx.lineWidth = Math.max(1, linePx * 0.016);
+        if (decor.barShape === 'torn') tornPaperPath(ctx, bx, by, bw, barH, seed);
         else {
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') {
-            ctx.roundRect(x0, y0, w0, barH, lay.fontPx * decor.barRadius);
+            ctx.roundRect(bx, by, bw, barH, linePx * decor.barRadius);
           } else {
-            ctx.rect(x0, y0, w0, barH);
+            ctx.rect(bx, by, bw, barH);
           }
         }
         ctx.stroke();
@@ -604,22 +630,221 @@ export function drawHook(
     }
 
     if (decor.labelBox && isLast) {
+      const pad = labelPad * (linePx / lay.fontPx);
       ctx.fillStyle = decor.labelBoxColor;
-      const bh = lay.fontPx * 1.06;
+      const bh = linePx * 1.06;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(-line.width / 2 - labelPad, -bh / 2, line.width + labelPad * 2, bh, lay.fontPx * 0.1);
+        ctx.roundRect(-total / 2 - pad, -bh / 2, total + pad * 2, bh, linePx * 0.1);
       } else {
-        ctx.rect(-line.width / 2 - labelPad, -bh / 2, line.width + labelPad * 2, bh);
+        ctx.rect(-total / 2 - pad, -bh / 2, total + pad * 2, bh);
       }
       ctx.fill();
     }
 
+    // 3D 레이어드 그림자(레시피 02) — 아래·오른쪽으로 파스텔 겹을 깐다.
+    if (decor.extrude) {
+      const steps = 6;
+      for (let k = steps; k >= 1; k -= 1) {
+        const f = (k / steps) * decor.extrude.depth * linePx;
+        const layerColor = k === steps && decor.extrude.color2 ? decor.extrude.color2 : decor.extrude.color;
+        drawHookWords(ctx, words, widths, space, -total / 2 + f * 0.45, linePx * 0.35 + f,
+          layerColor, 0, lineStrokeColor, lineFamily, linePx);
+      }
+    }
+
     // 라벨 박스 줄은 검정 박스 위 흰 글씨라 외곽선을 빼야 글자가 뭉개지지 않는다.
-    const lineStroke = decor.labelBox && isLast ? 0 : strokeW;
-    drawWordsCentered(ctx, line.text, 0, lay.fontPx * 0.35, lay.fontPx,
-      color, lineStroke, hook.strokeColor, family, bracketAccent);
+    const lineStrokeFinal = decor.labelBox && isLast ? 0 : lineStroke;
+    if (decor.textShadow && decor.textShadow > 0.01) {
+      ctx.save();
+      ctx.shadowColor = `rgba(0,0,0,${Math.min(0.6, decor.textShadow * 0.55)})`;
+      ctx.shadowBlur = linePx * 0.22 * (0.6 + decor.textShadow);
+      ctx.shadowOffsetY = linePx * 0.05;
+      drawHookWords(ctx, words, widths, space, -total / 2, linePx * 0.35,
+        color, lineStrokeFinal, lineStrokeColor, lineFamily, linePx, bracketAccent);
+      ctx.restore();
+    } else {
+      drawHookWords(ctx, words, widths, space, -total / 2, linePx * 0.35,
+        color, lineStrokeFinal, lineStrokeColor, lineFamily, linePx, bracketAccent);
+    }
     ctx.restore();
+  });
+
+  if (decor.sparkles) drawSparkles(ctx, W, lay.blockTop, lay.blockHeight);
+  ctx.restore();
+}
+
+/** 줄 하나의 단어 폭을 그 줄의 폰트·크기로 잰다. */
+function measureWords(
+  ctx: CanvasRenderingContext2D,
+  words: string[],
+  family: string,
+  sizePx: number,
+): number[] {
+  ctx.font = `400 ${sizePx}px "${family}", "Malgun Gothic", sans-serif`;
+  return words.map((word) => ctx.measureText(word).width);
+}
+
+/** 줄 하나를 단어 단위로 그린다(자간·대괄호 강조·외곽선 유지). */
+function drawHookWords(
+  ctx: CanvasRenderingContext2D,
+  words: string[],
+  widths: number[],
+  space: number,
+  startX: number,
+  baseline: number,
+  color: string,
+  strokeW: number,
+  strokeColor: string,
+  family: string,
+  sizePx: number,
+  accent?: { color: string; extraStroke: number },
+): void {
+  if (!words.length) return;
+  ctx.font = `400 ${sizePx}px "${family}", "Malgun Gothic", sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  let x = startX;
+  words.forEach((word, i) => {
+    const isBracket = Boolean(accent) && /^\[.*\]$/.test(word);
+    const fill = isBracket && accent ? accent.color : color;
+    const sw = isBracket && accent ? strokeW + accent.extraStroke : strokeW;
+    if (sw > 0.2) {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = sw * 2;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(word, x, baseline);
+    }
+    ctx.fillStyle = fill;
+    ctx.fillText(word, x, baseline);
+    x += widths[i] + space;
+  });
+}
+
+/** 제목 위 형광펜 태그 / 흰 라벨 박스 — 레시피 01·01-2·03 */
+function drawHookTag(
+  ctx: CanvasRenderingContext2D,
+  hook: HookTitle,
+  tag: NonNullable<ReturnType<typeof hookDecorOf>['tag']>,
+  W: number,
+  blockTop: number,
+  fontPx: number,
+): void {
+  const tagPx = Math.max(6, fontPx * tag.scale);
+  const family = fontFamilyName(tag.font ?? hook.font, hook.weight);
+  ctx.font = `400 ${tagPx}px "${family}", "Malgun Gothic", sans-serif`;
+  const width = ctx.measureText(tag.text).width;
+  const padX = tagPx * 0.42;
+  const boxW = width + padX * 2;
+  const boxH = tagPx * 1.5;
+  const centerX = W / 2;
+  const centerY = blockTop - (tag.gap * fontPx) - boxH / 2;
+
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  if (Math.abs(tag.rotate) > 0.01) ctx.rotate((tag.rotate * Math.PI) / 180);
+  if (tag.background && tag.background !== 'none') {
+    const radius = Math.min(boxH / 2, tagPx * (tag.radius ?? 0.16));
+    ctx.fillStyle = tag.background;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, radius);
+    } else {
+      ctx.rect(-boxW / 2, -boxH / 2, boxW, boxH);
+    }
+    ctx.fill();
+  }
+  ctx.font = `400 ${tagPx}px "${family}", "Malgun Gothic", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const strokeW = (tag.strokeWidth ?? 0) * tagPx;
+  if (strokeW > 0.2) {
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = strokeW * 2;
+    ctx.strokeStyle = tag.strokeColor ?? '#000000';
+    ctx.strokeText(tag.text, 0, tagPx * 0.35);
+  }
+  ctx.fillStyle = tag.color;
+  ctx.fillText(tag.text, 0, tagPx * 0.35);
+  ctx.restore();
+}
+
+/** 아치형 장식 문구 — 레시피 02 상단의 곡선 문구 */
+function drawArcText(
+  ctx: CanvasRenderingContext2D,
+  arc: NonNullable<ReturnType<typeof hookDecorOf>['arcText']>,
+  W: number,
+  blockTop: number,
+  fontPx: number,
+): void {
+  const sizePx = Math.max(6, fontPx * arc.size);
+  const family = fontFamilyName('pretendard', 'regular');
+  ctx.save();
+  ctx.font = `400 ${sizePx}px "${family}", "Malgun Gothic", sans-serif`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'center';
+  const chars = [...arc.text];
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0);
+  const curve = Math.max(0.05, Math.min(0.9, arc.curve));
+  const radius = Math.max(W * 0.28, W * (1.15 - curve));
+  const apexY = blockTop - arc.gap * fontPx - sizePx;
+  let x = -total / 2;
+  const strokeW = (arc.strokeWidth ?? 0) * sizePx;
+  chars.forEach((ch, i) => {
+    const mid = x + widths[i] / 2;
+    const angle = mid / radius;
+    const px = W / 2 + radius * Math.sin(angle);
+    const py = apexY + radius * (1 - Math.cos(angle));
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(angle);
+    if (strokeW > 0.2) {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = strokeW * 2;
+      ctx.strokeStyle = arc.strokeColor ?? 'rgba(255,255,255,0.65)';
+      ctx.strokeText(ch, 0, 0);
+    }
+    ctx.fillStyle = arc.color;
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+    x += widths[i];
+  });
+  ctx.restore();
+}
+
+/** 별 장식 — 레시피 04 의 ★ 포인트 */
+function drawSparkles(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  blockTop: number,
+  blockHeight: number,
+): void {
+  const spots = [
+    { x: -0.20, y: -0.10, s: 0.020, color: '#111111' },
+    { x: -0.11, y: 0.02, s: 0.028, color: '#FF3DCB' },
+    { x: 0.18, y: 0.16, s: 0.030, color: '#111111' },
+    { x: 0.23, y: 0.24, s: 0.020, color: '#FF3DCB' },
+    { x: 0.01, y: -0.04, s: 0.014, color: '#FF3DCB' },
+  ];
+  const centerY = blockTop + blockHeight * 0.62;
+  ctx.save();
+  spots.forEach((spot) => {
+    const cx = W / 2 + spot.x * W;
+    const cy = centerY + spot.y * W;
+    const r = spot.s * W;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const rad = i % 2 === 0 ? r : r * 0.42;
+      const a = (Math.PI / 5) * i - Math.PI / 2;
+      const px = cx + Math.cos(a) * rad;
+      const py = cy + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = spot.color;
+    ctx.fill();
   });
   ctx.restore();
 }
@@ -642,21 +867,6 @@ function drawWordsCentered(
   const widths = words.map((w) => ctx.measureText(w).width);
   const space = sizePx * SPACE_ADVANCE;
   const total = widths.reduce((a, b) => a + b, 0) + space * Math.max(0, words.length - 1);
-  let x = centerX - total / 2;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  words.forEach((w, i) => {
-    const isBracket = Boolean(accent) && /^\[.*\]$/.test(w);
-    const fill = isBracket && accent ? accent.color : color;
-    const sw = isBracket && accent ? strokeW + accent.extraStroke : strokeW;
-    if (sw > 0.2) {
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = sw * 2;
-      ctx.strokeStyle = strokeColor;
-      ctx.strokeText(w, x, baseline);
-    }
-    ctx.fillStyle = fill;
-    ctx.fillText(w, x, baseline);
-    x += widths[i] + space;
-  });
+  drawHookWords(ctx, words, widths, space, centerX - total / 2, baseline,
+    color, strokeW, strokeColor, family, sizePx, accent);
 }

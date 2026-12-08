@@ -235,6 +235,150 @@ export const HOOK_PRESETS: HookPresetDef[] = [
       pillColor: '#FFFFFF', pillOpacity: 0.74, subColor: '#1B2A28', boxOpacity: 0,
     },
   },
+  // ---------------------------------------------------------------- 캡컷 자막 레시피
+  // 2026-12-01 보라님이 보낸 캡컷 자막 레시피 스크린샷 6장을 그대로 옮긴 프리셋.
+  // 파일: attachments/2026-12-01/IMG_2188·2189·2190·2191·2192·2193
+  {
+    id: 'cut-01',
+    name: '캡컷 01 · 네온 형광펜 태그',
+    tagline: '기울어진 라임 태그 + 연보라·흰 2줄',
+    emoji: '🖍️',
+    sampleTitle: '망원동\n비밀산책코스',
+    sampleSub: '',
+    style: {
+      yPercent: 54, fontSize: 8.4, subSize: 2.4, color: '#FFFFFF', accent: '#FFFFFF',
+      accentLine: 0, strokeColor: '#000000', strokeWidth: 0.2, skew: 0,
+      font: 'hankyoreh', weight: 'regular', lineHeight: 1.32,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        tag: {
+          text: '즐기역빠빨아논', background: '#DBF63F', color: '#1B1B1B',
+          rotate: -4, gap: 0.5, scale: 0.5, font: 'kimjd2', radius: 0.1,
+        },
+        lineColors: ['#CBA6F7', '#FFFFFF'],
+        lineFonts: ['kimjd2', 'hankyoreh'],
+        lineSizes: [1.02, 0.94],
+        lineRotate: [-3, 0],
+      },
+    },
+  },
+  {
+    id: 'cut-01b',
+    name: '캡컷 01-2 · 흰 라벨 + 그림자',
+    tagline: '흰 라운드 라벨 + 부드러운 그림자 문구',
+    emoji: '🤍',
+    sampleTitle: '근데 저 네일을 했는데',
+    sampleSub: '',
+    style: {
+      yPercent: 47, fontSize: 4.5, subSize: 2.2, color: '#FFFFFF', accent: '#FFFFFF',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      font: 'elandchoice', weight: 'regular', lineHeight: 1.24,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        tag: {
+          text: '급화제전환', background: '#FFFFFF', color: '#111111',
+          rotate: 0, gap: 0.4, scale: 0.55, font: 'hankyoreh', radius: 0.1,
+        },
+        textShadow: 0.5,
+      },
+    },
+  },
+  {
+    id: 'cut-02',
+    name: '캡컷 02 · 3D 입체 타이틀',
+    tagline: '아치 문구 + 파스텔 레이어드 입체',
+    emoji: '🏝️',
+    sampleTitle: '제주\n감성여행',
+    sampleSub: '',
+    style: {
+      yPercent: 26, fontSize: 11.4, subSize: 2.4, color: '#FFFFFF', accent: '#F7E7C6',
+      accentLine: 0, strokeColor: '#CFE7F7', strokeWidth: 0.05, skew: 0,
+      font: 'blackhan', weight: 'regular', lineHeight: 0.98,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        arcText: {
+          text: '✳ 무덕이 코스추천 ✳', color: '#FFFFFF', size: 0.3, curve: 0.45,
+          gap: 0.52, strokeColor: '#8FC3E8', strokeWidth: 0.03,
+        },
+        lineColors: ['#FFFFFF', '#F7E7C6'],
+        lineSizes: [1.04, 0.9],
+        extrude: { depth: 0.17, color: '#A9D6F2', color2: '#F7B8D2' },
+        textShadow: 0.18,
+      },
+    },
+  },
+  {
+    id: 'cut-03',
+    name: '캡컷 03 · 라임 아웃라인',
+    tagline: '라임 채우기 + 두꺼운 검정 외곽선',
+    emoji: '🍀',
+    sampleTitle: 'Birth\nday',
+    sampleSub: '',
+    style: {
+      yPercent: 20, fontSize: 11.6, subSize: 2.4, color: '#B6F07F', accent: '#B6F07F',
+      accentLine: 0, strokeColor: '#000000', strokeWidth: 0.14, skew: -2,
+      font: 'paperlogy', weight: 'regular', lineHeight: 0.96,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        tag: {
+          text: '20th', background: 'none', color: '#FFFFFF', strokeColor: '#111111',
+          strokeWidth: 0.05, rotate: -9, gap: 0.1, scale: 0.4, font: 'nanumpen',
+        },
+        lineColors: ['#B6F07F', '#B6F07F'],
+      },
+    },
+  },
+  {
+    id: 'cut-04',
+    name: '캡컷 04 · 매거진 3점 배치',
+    tagline: '핑크 외곽선 + 위치 다른 3줄 + 별',
+    emoji: '🩷',
+    sampleTitle: "Today's\nOutfit\n★Check!",
+    sampleSub: '',
+    style: {
+      yPercent: 46, fontSize: 7.8, subSize: 2.2, color: '#141414', accent: '#FF39C9',
+      accentLine: 0, strokeColor: '#FF39C9', strokeWidth: 0.03, skew: 0,
+      font: 'chosungulim', weight: 'regular', lineHeight: 1.05,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        lineColors: ['#141414', '#141414', '#141414'],
+        lineStrokeColors: ['#FF39C9', '#FF39C9', '#FF39C9'],
+        lineSizes: [1, 1.85, 1],
+        lineAlign: ['left', 'right', 'right'],
+        lineOffsets: [-0.44, 0.40, 0.34],
+        lineOffsetsY: [-0.05, 0.05, 0.135],
+        lineRotate: [-5, 0, 7],
+        sparkles: true,
+      },
+    },
+  },
+  {
+    id: 'cut-05',
+    name: '캡컷 05 · 무테 대각선 2점',
+    tagline: '외곽선 없이 사진을 피해 흩어진 흰 글씨',
+    emoji: '🌸',
+    sampleTitle: '블러셔\n위치만\n바꿔줘도',
+    sampleSub: '',
+    style: {
+      yPercent: 44, fontSize: 7.0, subSize: 2.2, color: '#FFFFFF', accent: '#F3E9A8',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      font: 'nexonlv2', weight: 'bold', lineHeight: 1.5,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        lineColors: ['#FFFFFF', '#F3E9A8', '#FFFFFF'],
+        lineAlign: ['left', 'right', 'right'],
+        lineOffsets: [-0.42, 0.36, 0.38],
+        lineOffsetsY: [-0.08, 0.035, 0.085],
+        textShadow: 0.35,
+      },
+    },
+  },
 ];
 
 export function applyHookPreset(hook: HookTitle, preset: HookPreset): HookTitle {
@@ -327,6 +471,79 @@ export const PRESETS: PresetDef[] = [
       boxOpacity: 0, wobble: 0, highlightScale: 1, weight: 'regular',
     },
   },
+  // ---------------------------------------------------------------- 캡컷 레시피 자막
+  {
+    id: 'cut-fill-outline',
+    name: '캡컷 · 반전 외곽선',
+    tagline: '검정 채우기 + 핑크 외곽선 (레시피 04)',
+    emoji: '🩷',
+    style: {
+      color: '#141414', accent: '#FF39C9', strokeColor: '#FF39C9', strokeWidth: 0.055,
+      shadow: 0, boxOpacity: 0, wobble: 0, highlightScale: 1.08,
+      font: 'blackhan', weight: 'regular',
+    },
+  },
+  {
+    id: 'cut-lime',
+    name: '캡컷 · 라임 아웃라인',
+    tagline: '라임그린 채우기 + 두꺼운 검정 외곽선 (레시피 03)',
+    emoji: '🍀',
+    style: {
+      color: '#B6F07F', accent: '#FFFFFF', strokeColor: '#000000', strokeWidth: 0.16,
+      shadow: 0, boxOpacity: 0, wobble: 0, highlightScale: 1.1,
+      font: 'paperlogy', weight: 'regular',
+    },
+  },
+  {
+    id: 'cut-clean',
+    name: '캡컷 · 무테 클린',
+    tagline: '외곽선 없이 그림자만 (레시피 05)',
+    emoji: '🌸',
+    style: {
+      color: '#FFFFFF', accent: '#F3E9A8', strokeWidth: 0, shadow: 0.12,
+      boxOpacity: 0, wobble: 0, highlightScale: 1,
+      font: 'nexonlv2', weight: 'bold',
+    },
+  },
+  {
+    id: 'cut-white-label',
+    name: '캡컷 · 흰 라운드 라벨',
+    tagline: '흰 라운드 박스 + 검정 글씨 (레시피 01-2)',
+    emoji: '🤍',
+    style: {
+      color: '#111111', accent: '#E11D48', strokeWidth: 0, boxColor: '#FFFFFF',
+      boxOpacity: 0.97, boxRadius: 0.5, boxPadX: 0.62, boxPadY: 0.42, shadow: 0.04,
+      wobble: 0, highlightScale: 1, weight: 'bold',
+    },
+  },
+];
+
+/**
+ * 컬러 조합 칩 — 2026-11-27 @taptap_mkt 폰트 카드(슬라이드 10장)의
+ * 글자색/배경색 조합을 그대로 옮겼다. 직접 배포 파일이 없는 폰트는
+ * 가장 가까운 번들 폰트로 대체하고 이름에 원래 폰트를 남긴다.
+ * 원본: downloads/ig_Df4I0_ZsvVv/slide_01.png ~ slide_10.png
+ */
+export interface ColorChipDef {
+  id: string;
+  name: string;
+  font: string;
+  weight: string;
+  color: string;
+  background: string;
+  /** 원본 폰트를 그대로 쓸 수 없어 대체한 경우 그 폰트명 */
+  substitutedFrom?: string;
+}
+
+export const COLOR_CHIPS: ColorChipDef[] = [
+  { id: 'tap-chosungulim', name: '조선굴림체 · 흐린 흰색', font: 'chosungulim', weight: 'regular', color: '#FEFEFF', background: '#00080D' },
+  { id: 'tap-ggwak', name: '예모먼트 꽉꽉체 · 스카이', font: 'bagel', weight: 'regular', color: '#98CFE0', background: '#2B2B2E', substitutedFrom: '예모먼트 꽉꽉체' },
+  { id: 'tap-kkubulim', name: '배민 꾸부림 · 검정', font: 'nanumpen', weight: 'regular', color: '#1E1E1E', background: '#FBFBFA', substitutedFrom: '배달의민족 꾸부림' },
+  { id: 'tap-wild', name: '와일드깍 · 형광노랑', font: 'gaegu', weight: 'bold', color: '#1E1E1E', background: '#FAED27', substitutedFrom: '와일드깍' },
+  { id: 'tap-parkdahyun', name: '온글잎 박다현체 · 핑크', font: 'jua', weight: 'regular', color: '#FFCCE6', background: '#5B5B5B', substitutedFrom: '온글잎 박다현체' },
+  { id: 'tap-galmuri', name: '갈무리11 · 먹색', font: 'galmuri', weight: 'regular', color: '#4C4E4D', background: '#C0C0C0' },
+  { id: 'tap-paperlogy', name: '페이퍼로지 · 먹색', font: 'paperlogy', weight: 'regular', color: '#4C4E4D', background: '#F6F7FA' },
+  { id: 'tap-meongi', name: 'Cafe24 명이 · 크림', font: 'cafe24', weight: 'regular', color: '#FAFAFA', background: '#2D2523', substitutedFrom: 'Cafe24 Meongi' },
 ];
 
 export function applyPreset(style: SubtitleStyle, preset: SubtitleStyle['preset']): SubtitleStyle {

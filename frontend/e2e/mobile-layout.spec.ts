@@ -68,7 +68,10 @@ async function expectPreviewFullyVisible(page: Page, label: string) {
 class Toucher {
   private client: Awaited<ReturnType<Page['context']>> extends never ? never : any;
   private pointId = 1;
-  private constructor(private page: Page, client: any) {
+  private page: Page;
+
+  private constructor(page: Page, client: any) {
+    this.page = page;
     this.client = client;
   }
 

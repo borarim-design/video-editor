@@ -12,6 +12,7 @@
 import { FrameRate, Rational } from './rational';
 import { type Animation, type AnimSpec, type Transform, IDENTITY_TRANSFORM } from './ease';
 import { type GradeSpec } from './looks';
+import type { HookTitle, Preset } from '../types';
 
 export type TransitionType = 'cut' | 'crossfade' | 'slide' | 'zoom' | 'flash';
 
@@ -88,10 +89,14 @@ export interface TextDoc {
   boxOpacity: number;
   boxColor: string;
   /** 단어 하이라이트 프리셋 */
-  preset: 'highlight' | 'bounce' | 'box' | 'outline' | 'jiggle' | 'plain';
+  preset: Preset;
   anim: AnimSpec;
   /** 후킹 타이틀(릴스 상단 고정 헤드라인)로 그릴지 */
   hook: boolean;
+  /** 후킹 프리셋 id — 장식(태그·바·줄 배치)까지 함께 살린다. 없으면 plain */
+  hookPreset?: string;
+  /** 후킹 프리셋 중 저장 프로젝트가 그대로 다시 그릴 수 있게 남겨 두는 세부 스타일 */
+  hookStyle?: Partial<HookTitle>;
 }
 
 export interface MaskKey {
