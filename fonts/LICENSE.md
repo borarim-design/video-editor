@@ -31,3 +31,25 @@
 - 재배포 시 출처를 밝히는 것을 권장합니다.
 
 문의: 폰트별 원본 저장소의 라이선스 문서를 참고하세요.
+
+## 캡컷 자막 레시피용 폰트 (2026-12-08 추가)
+
+2026-12-01 보라님이 보낸 캡컷 자막 레시피 스크린샷의 원본 글꼴입니다.
+`projects/cardnews-studio/src/assets/fonts/` 에 이미 담아 둔 무료 배포본을
+이름만 바꿔 그대로 복사했습니다(서브셋·수정 없음).
+
+| 파일 | 폰트 | 라이선스 | 받은 곳 |
+| --- | --- | --- | --- |
+| `hankyoreh-regular.woff2` | 한겨레결체 | 한겨레신문사·태시스템 — 무료 배포, 수정·판매 금지, 출판물 출처 표시 | https://noonnu.cc/font_page/24 |
+| `kimjd2-regular.woff2` | 김정대2벌체 | 김씨폰트공방 — 상업적 사용 가능, 임의 수정·편집 금지 | https://noonnu.cc/font_page/1690 |
+| `elandchoice-{medium,bold}.woff` | 이랜드 초이스체 | 이랜드 리테일 — 수정·재배포 가능(상업적 사용 가능) | https://noonnu.cc/font_page/502 |
+| `chosungulim-regular.woff` | 조선굴림체 | 조선일보 전용서체 — 무료 배포, 수정·판매 금지, 배포 형태 그대로 | https://noonnu.cc/font_page/415 |
+| `nexonlv2-{regular,bold}.woff` | 넥슨 Lv.2 고딕 | 넥슨 — 상업적 사용 가능, 임의 수정·편집 금지 | https://noonnu.cc/font_page/435 |
+| `jejumyeongjo-regular.woff2` | 제주명조 | 제주전용서체 — 매체 제한 없이 무료, 유료 양도·판매만 금지 | https://noonnu.cc/font_page/50 |
+| `bookkgothic-bold.woff2` | 부크크 고딕 | 부크크 — 상업적 사용 가능, 임의 수정·편집 금지 | https://noonnu.cc/font_page/1082 |
+| `byeoljari-bold.woff2` | 학교안심 별자리 | SIL Open Font License 1.1 | https://noonnu.cc/font_page/1473 |
+| `wanjunuri-regular.woff2` | 완주누리체 | 공공누리 제1유형 — 출처 표시 의무, 상업적 이용 가능 | https://noonnu.cc/font_page/1158 |
+| `elice-bold.woff2` | 엘리스 DX널리체 | SIL Open Font License 1.1 | https://elice.io/ko/resources/brand |
+| `neunjo-regular.woff2` | 느종체 | 무료 배포(상업적 사용 가능) — 원본 배포 조건 유지 | https://noonnu.cc/font_page/1449 |
+
+재배포 시 위 출처 표기를 함께 남겨 주세요.
