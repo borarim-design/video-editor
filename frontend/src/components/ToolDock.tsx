@@ -3,6 +3,11 @@ import { ANIM_PRESETS } from '../engine/ease';
 import { TimelineEditor, layoutSlots } from '../engine/timeline';
 import { blockRange, trimBlock, type BlockKind, type TrimEdge } from '../engine/trim';
 import { formatTime } from '../lib/format';
+import { hookTextPatch, preloadPresetFonts } from '../lib/hook-presets';
+import { HOOK_PRESETS } from '../lib/presets';
+
+/** 빠른 툴바에 늘어놓는 캡컷 레시피 — 2026-12-01 보라님 레퍼런스 6종 */
+const CUT_HOOK_CHIPS = HOOK_PRESETS.filter((preset) => preset.id.startsWith('cut-'));
 import { MediaSheet, StickerSheet, AudioSheet } from './sheets/MediaSheet';
 import { TextSheet } from './sheets/TextSheet';
 import { MaskSheet } from './sheets/MaskSheet';
@@ -144,6 +149,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
     selectedStickerId,
     getTime,
     showToast,
+    markLocked,
   } = useEditor();
 
   const editor = new TimelineEditor(project.fps);
@@ -166,6 +172,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
   };
 
   const anySelection = Boolean(selectedClipId || selectedTextId || selectedMaskId || selectedAudioId || selectedStickerId);
+  const selectedHookText = project.texts.find((item) => item.id === selectedTextId && item.hook) ?? null;
 
   return (
     <div className={open ? 'flex min-h-0 flex-1 flex-col bg-studio-900' : 'shrink-0 bg-studio-900'}>
@@ -293,6 +300,51 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
             className="shrink-0 rounded-lg px-1 py-1.5 text-[9px] text-studio-400"
           >
             해제
+          </button>
+        </div>
+      ) : null}
+
+      {/* 제목 블록을 고른 채로는 스타일만 바로 바꿀 수 있게 — 문구는 그대로 둔다 */}
+      {!open && selectedHookText ? (
+        <div
+          data-testid="quick-hook-presets"
+          className="flex shrink-0 items-center gap-1 overflow-x-auto border-t border-studio-700/80 bg-studio-900/95 px-2 py-1 scroll-thin"
+        >
+          <span className="shrink-0 rounded bg-neon/20 px-1.5 py-0.5 text-[9px] font-bold text-neon-soft">
+            캡컷 레시피
+          </span>
+          {CUT_HOOK_CHIPS.map((def) => (
+            <button
+              key={def.id}
+              type="button"
+              data-testid={`quick-hook-${def.id}`}
+              title={def.tagline}
+              onClick={() => {
+                preloadPresetFonts(def);
+                setProject((prev) => ({
+                  ...prev,
+                  texts: prev.texts.map((item) =>
+                    item.id === selectedHookText.id ? { ...item, ...hookTextPatch(def, item, { keepText: true }) } : item,
+                  ),
+                }));
+                markLocked('text', selectedHookText.id);
+                showToast(`${def.name} 스타일로 바꿨어요`);
+              }}
+              className={`shrink-0 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[9px] font-semibold ${
+                selectedHookText.hookPreset === def.id
+                  ? 'border-neon bg-neon/20 text-white'
+                  : 'border-studio-600 text-studio-200'
+              }`}
+            >
+              {def.emoji} {def.name.replace('캡컷 ', '')}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setSheet('hook')}
+            className="ml-auto shrink-0 rounded-lg px-1 py-1 text-[9px] text-studio-400 underline decoration-dotted"
+          >
+            전체 {HOOK_PRESETS.length}종
           </button>
         </div>
       ) : null}

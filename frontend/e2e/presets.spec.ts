@@ -94,8 +94,14 @@ test.describe('캡컷 레시피 프리셋', () => {
     );
     fs.writeFileSync(path.join(shots, `${testInfo.project.name}-cut-presets.png`), Buffer.from(dataUrl.split(',')[1], 'base64'));
 
+    // 빠른 툴바에서도 레시피 6종이 보이고, 문구는 그대로 둔 채 스타일만 바뀐다
+    await expect(page.getByTestId('quick-hook-presets')).toBeVisible();
+    await page.getByTestId('quick-hook-cut-03').click();
+    await page.waitForTimeout(320);
+
     // 태그 문구를 직접 고칠 수 있다(레시피 01 의 형광펜 태그)
     await page.getByTestId('tool-hook').click();
+    await expect(page.getByTestId('text-input')).toHaveValue('블러셔\n위치만\n바꿔줘도');
     await page.getByTestId('hook-preset-cut-01').click();
     await page.getByTestId('hook-tag-input').fill('망원동 산책');
     await page.waitForTimeout(250);

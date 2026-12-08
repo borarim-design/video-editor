@@ -4,59 +4,13 @@ import { ANIM_PRESETS, DEFAULT_ANIM, type AnimSpec } from '../../engine/ease';
 import type { TextDoc } from '../../engine/timeline';
 import { FONT_CATALOG } from '../../lib/font-catalog';
 import { ensureFont, fontFamilyName } from '../../lib/fonts';
-import {
-  COLOR_CHIPS,
-  DEFAULT_DECOR,
-  DEFAULT_HOOK,
-  DEFAULT_STYLE,
-  HOOK_PRESETS,
-  PRESETS,
-  type HookPresetDef,
-} from '../../lib/presets';
-import type { HookTitle } from '../../types';
+import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_STYLE, HOOK_PRESETS, PRESETS, type HookPresetDef } from '../../lib/presets';
+import { colorChipPatch, hookTextPatch, preloadPresetFonts } from '../../lib/hook-presets';
+import { COLOR_CHIPS } from '../../lib/presets';
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, ColorRow, Label, RangeRow, SheetShell } from './common';
 
 const STYLE_PRESETS = PRESETS.map((preset) => ({ id: preset.id, label: preset.name }));
-
-/** 후킹 프리셋을 TextDoc 에 얹는 값으로 바꾼다 — 장식은 hookStyle 로 남긴다. */
-function hookPatch(def: HookPresetDef, text: TextDoc): Partial<TextDoc> {
-  const style = def.style;
-  const decor = { ...DEFAULT_DECOR, ...(style.decor ?? {}) };
-  const hookStyle: Partial<HookTitle> = {
-    ...style,
-    decor,
-    speedLines: { ...DEFAULT_HOOK.speedLines, ...(style.speedLines ?? {}), enabled: false },
-  };
-  return {
-    hook: true,
-    hookPreset: def.id,
-    text: def.sampleTitle,
-    fontSize: style.fontSize ?? text.fontSize,
-    y: (style.yPercent ?? 24) / 100,
-    font: style.font ?? text.font,
-    weight: style.weight ?? text.weight,
-    color: style.color ?? text.color,
-    accent: style.accent ?? text.accent,
-    strokeColor: style.strokeColor ?? text.strokeColor,
-    strokeWidth: style.strokeWidth ?? text.strokeWidth,
-    boxColor: style.boxColor ?? text.boxColor,
-    boxOpacity: style.boxOpacity ?? text.boxOpacity,
-    hookStyle,
-  };
-}
-
-/** 프리셋이 쓰는 폰트를 미리 불러온다(태그·줄별 폰트 포함) */
-function preloadPresetFonts(def: HookPresetDef): void {
-  const ids = new Set<string>();
-  if (def.style.font) ids.add(def.style.font);
-  def.style.decor?.lineFonts?.forEach((id) => ids.add(id));
-  if (def.style.decor?.tag?.font) ids.add(def.style.decor.tag.font);
-  ids.forEach((id) => {
-    const family = FONT_CATALOG.find((f) => f.id === id);
-    void ensureFont(id, family?.defaultWeight ?? 'regular');
-  });
-}
 
 function newText(options: { hook: boolean; start: number; text: string }): TextDoc {
   const base = options.hook ? DEFAULT_HOOK : DEFAULT_STYLE;
@@ -119,14 +73,14 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
     (def: HookPresetDef) => {
       preloadPresetFonts(def);
       if (selected) {
-        patch(selected.id, hookPatch(def, selected));
+        patch(selected.id, hookTextPatch(def, selected));
         seek(selected.start + 0.05);
         showToast(`${def.name} 적용 — 글자를 고쳐 쓰세요`);
         return;
       }
       const start = Math.min(getTime(), Math.max(0, duration - 0.3));
       const seeded = newText({ hook: true, start, text: def.sampleTitle });
-      const created: TextDoc = { ...seeded, ...hookPatch(def, seeded) } as TextDoc;
+      const created: TextDoc = { ...seeded, ...hookTextPatch(def, seeded) } as TextDoc;
       if (created.end > duration && duration > 0.5) created.end = Math.max(created.start + 0.6, duration);
       setProject((prev) => ({ ...prev, texts: [...prev.texts, created] }));
       setSelectedTextId(created.id);
@@ -143,15 +97,7 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
       if (!selected) return;
       const chip = COLOR_CHIPS.find((c) => c.id === chipId);
       if (!chip) return;
-      void ensureFont(chip.font, chip.weight);
-      patch(selected.id, {
-        font: chip.font,
-        weight: chip.weight,
-        color: chip.color,
-        boxColor: chip.background,
-        boxOpacity: 1,
-        strokeWidth: 0,
-      });
+      patch(selected.id, colorChipPatch(chip));
     },
     [patch, selected],
   );

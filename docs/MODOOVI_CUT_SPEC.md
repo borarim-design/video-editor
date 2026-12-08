@@ -132,7 +132,7 @@ interface ProjectDoc { … sources?: SourceDoc[]; memo?: string; presetId?: stri
 `@taptap_mkt` 폰트 카드를 그대로 옮긴 프리셋이다. `HOOK_PRESETS`(상단 타이틀) ·
 `PRESETS`(본문 자막) · `COLOR_CHIPS`(컬러 조합) 세 목록으로 나뉜다.
 
-**상단 후킹 타이틀 — `TextSheet` 의 “캡컷 레시피 타이틀” 칩**
+**상단 후킹 타이틀 — `TextSheet` 의 “캡컷 레시피 타이틀” 칩 · 빠른 툴바**
 
 | id | 이름 | 레퍼런스 원본 |
 | --- | --- | --- |
@@ -143,7 +143,9 @@ interface ProjectDoc { … sources?: SourceDoc[]; memo?: string; presetId?: stri
 | `cut-04` | 캡컷 04 · 매거진 3점 배치 | `attachments/2026-12-01/IMG_2190-…jpg` |
 | `cut-05` | 캡컷 05 · 무테 대각선 2점 | `attachments/2026-12-01/IMG_2191-…jpg` |
 
-각 프리셋은 `TextDoc.hookPreset`(id) 과 `TextDoc.hookStyle`(세부 스타일)로 저장된다.
+자막 시트에서는 고르는 순간 샘플 문구까지 들어가고, 이미 얹은 제목을 고른 채로는
+하단 빠른 툴바(`data-testid="quick-hook-presets"`)에 같은 6종이 떠서 문구는 그대로 둔 채
+스타일만 바꿀 수 있다. 각 프리셋은 `TextDoc.hookPreset`(id) 과 `TextDoc.hookStyle`(세부 스타일)로 저장된다.
 그래서 저장 프로젝트를 다시 열어도 장식이 그대로 살아나고, 줄별 폰트·색·위치는
 계속 고칠 수 있다. 샘플 문구는 레퍼런스의 카피를 그대로 넣는다.
 
