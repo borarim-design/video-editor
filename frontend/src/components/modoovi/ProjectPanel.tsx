@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEditor } from '../../editor/EditorContext';
-import { findPreset } from '../../lib/style-presets';
+import { findPreset, saveCustomPreset } from '../../lib/style-presets';
 import {
   deleteSnapshot,
   downloadJson,
@@ -67,6 +67,10 @@ export function ProjectPanel() {
 
   const applySnapshot = useCallback(
     (snapshot: ProjectSnapshot, doc: Parameters<typeof replaceProject>[0]) => {
+      // 다른 기기/브라우저에서 가져온 프로젝트라면 파일에 담긴 프리셋을 등록해 준다.
+      if (snapshot.preset && !findPreset(snapshot.preset.id)) {
+        saveCustomPreset({ ...snapshot.preset, kind: 'custom' });
+      }
       replaceProject(doc, { history: true });
       setSelectedClipId(null);
       setSelectedTextId(null);
