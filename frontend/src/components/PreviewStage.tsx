@@ -40,6 +40,7 @@ export function PreviewStage({ compact = false }: { compact?: boolean }) {
     setSelectedClipId,
     duration,
     setProject,
+    markLocked,
   } = useEditor();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -261,6 +262,7 @@ export function PreviewStage({ compact = false }: { compact?: boolean }) {
     const box = draftRef.current;
     dragRef.current = null;
     setDraft(null);
+    if (drag?.kind === 'text-move') markLocked('text', drag.textId);
     if (!drag || !box) return;
     if (drag.kind === 'mask-move' || drag.kind === 'mask-resize') {
       setProject((prev) => ({
@@ -269,8 +271,9 @@ export function PreviewStage({ compact = false }: { compact?: boolean }) {
           mask.id === drag.maskId ? { ...mask, x: box.x, y: box.y, w: box.w, h: box.h } : mask,
         ),
       }));
+      markLocked('mask', drag.maskId);
     }
-  }, [setProject]);
+  }, [markLocked, setProject]);
 
   const visible = visibleSlotsAt(layoutSlots(project.clips), getTime());
   const empty = project.clips.length === 0;

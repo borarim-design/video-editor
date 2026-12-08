@@ -11,7 +11,7 @@ export function ClipSheet({
   onClose: () => void;
   onOpenTransition: () => void;
 }) {
-  const { project, setProject, selectedClipId, setSelectedClipId, getTime, showToast, seek } = useEditor();
+  const { project, setProject, selectedClipId, setSelectedClipId, getTime, showToast, seek, markLocked } = useEditor();
   const clip = project.clips.find((c) => c.id === selectedClipId) ?? null;
   const slots = layoutSlots(project.clips);
   const slot = slots.find((s) => s.clip.id === selectedClipId) ?? null;
@@ -92,9 +92,10 @@ export function ClipSheet({
           min={0.5}
           max={2}
           step={0.05}
-          onChange={(v) =>
-            setProject((prev) => ({ ...prev, clips: editor.setSpeed(prev.clips, clip.id, v) }), { history: false })
-          }
+          onChange={(v) => {
+            setProject((prev) => ({ ...prev, clips: editor.setSpeed(prev.clips, clip.id, v) }), { history: false });
+            markLocked('clip', clip.id);
+          }}
           testId="clip-speed"
         />
         <div className="mt-1 flex gap-1">
@@ -102,7 +103,10 @@ export function ClipSheet({
             <button
               key={value}
               type="button"
-              onClick={() => setProject((prev) => ({ ...prev, clips: editor.setSpeed(prev.clips, clip.id, value) }))}
+              onClick={() => {
+                setProject((prev) => ({ ...prev, clips: editor.setSpeed(prev.clips, clip.id, value) }));
+                markLocked('clip', clip.id);
+              }}
               className={`flex-1 rounded border px-1 py-1 text-[10px] font-semibold ${
                 Math.abs(clip.speed - value) < 0.01
                   ? 'border-neon bg-neon/20 text-white'
@@ -123,15 +127,16 @@ export function ClipSheet({
         step={0.05}
         suffix="%"
         format={(v) => `${Math.round(v * 100)}`}
-        onChange={(v) =>
+        onChange={(v) => {
           setProject(
             (prev) => ({
               ...prev,
               clips: prev.clips.map((c) => (c.id === clip.id ? { ...c, volume: v, muted: v <= 0.01 } : c)),
             }),
             { history: false },
-          )
-        }
+          );
+          markLocked('clip', clip.id);
+        }}
       />
 
       <div>
@@ -140,7 +145,7 @@ export function ClipSheet({
           <Chips
             value={clip.anim.preset}
             options={ANIM_PRESETS}
-            onChange={(preset) =>
+            onChange={(preset) => {
               setProject((prev) => ({
                 ...prev,
                 clips: prev.clips.map((c) =>
@@ -148,8 +153,9 @@ export function ClipSheet({
                     ? { ...c, anim: { ...(c.anim ?? DEFAULT_ANIM), preset, loopAmount: c.anim.loopAmount || 0.05 } }
                     : c,
                 ),
-              }))
-            }
+              }));
+              markLocked('clip', clip.id);
+            }}
             cols={4}
           />
         </div>
@@ -163,12 +169,13 @@ export function ClipSheet({
           max={Math.max(0.1, clip.trimEnd - 0.2)}
           step={0.05}
           suffix="초"
-          onChange={(v) =>
+          onChange={(v) => {
             setProject(
               (prev) => ({ ...prev, clips: prev.clips.map((c) => (c.id === clip.id ? { ...c, trimStart: v } : c)) }),
               { history: false },
-            )
-          }
+            );
+            markLocked('clip', clip.id);
+          }}
         />
         <RangeRow
           label="원본 끝"
@@ -177,12 +184,13 @@ export function ClipSheet({
           max={clip.mediaDuration}
           step={0.05}
           suffix="초"
-          onChange={(v) =>
+          onChange={(v) => {
             setProject(
               (prev) => ({ ...prev, clips: prev.clips.map((c) => (c.id === clip.id ? { ...c, trimEnd: v } : c)) }),
               { history: false },
-            )
-          }
+            );
+            markLocked('clip', clip.id);
+          }}
         />
       </div>
 

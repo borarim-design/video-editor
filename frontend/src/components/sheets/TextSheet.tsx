@@ -40,7 +40,7 @@ function newText(options: { hook: boolean; start: number; text: string }): TextD
  * 캡컷처럼 "현재 재생 위치"에 바로 얹고, 폰트·색·애니메이션을 그 자리에서 바꾼다.
  */
 export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; hookMode?: boolean }) {
-  const { project, setProject, getTime, selectedTextId, setSelectedTextId, duration, showToast, seek } = useEditor();
+  const { project, setProject, getTime, selectedTextId, setSelectedTextId, duration, showToast, seek, markLocked } = useEditor();
   const selected = project.texts.find((t) => t.id === selectedTextId) ?? null;
 
   const patch = useCallback(
@@ -49,8 +49,9 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
         (prev) => ({ ...prev, texts: prev.texts.map((t) => (t.id === id ? { ...t, ...next } : t)) }),
         { history },
       );
+      markLocked('text', id);
     },
-    [setProject],
+    [markLocked, setProject],
   );
 
   const add = useCallback(() => {

@@ -9,13 +9,15 @@ import App from '../src/App';
 const html = renderToString(<App />);
 
 const checks = [
-  '릴컷 스튜디오',
+  '모두비 컷',
   '영상을 추가해 시작하세요',
   '타임라인',
   '모자이크',
   '후킹',
   '오디오',
   '내보내기',
+  // 모두비 컷 고도화 — 모바일 AI 패널 진입점
+  '모두비',
 ];
 
 const missing = checks.filter((c) => !html.includes(c));

@@ -9,24 +9,35 @@
  */
 import assert from 'node:assert/strict';
 import { FrameRate, Rational } from '../src/engine/rational';
-import { Ease, Track, key, animStateAt, transformAt, emptyAnimation } from '../src/engine/ease';
+import { Ease, Track, key, animStateAt, transformAt, emptyAnimation, DEFAULT_ANIM } from '../src/engine/ease';
 import { coverage, defaultShapeMask, shapeDistance } from '../src/engine/mask';
 import { DEFAULT_GRADE, LOOKS, adjustIsDefault, resolveGrade } from '../src/engine/looks';
 import { TimelineEditor, emptyProject, layoutSlots, makeClip, totalDuration, type ClipDoc } from '../src/engine/timeline';
 import { blockRange, trimBlock } from '../src/engine/trim';
 import { maskAt } from '../src/engine/renderer';
+import { analyzeGrayFrames, estimateSubtitleY, roleDurations, type GrayFrame } from '../src/engine/analysis-core';
+import { analyzeSourceMetrics, segmentCandidates } from '../src/engine/source-analysis';
+import { buildDraftPlan, applyDraftToProject } from '../src/lib/draft';
+import { rankCandidates } from '../src/lib/candidates';
+import { makeSnapshot, parseSnapshotFile, relinkSnapshot, snapshotToJson } from '../src/lib/project-store';
+import { BUILTIN_PRESETS, presetFromReference } from '../src/lib/style-presets';
+import type { SourceDoc } from '../src/engine/timeline';
 
 let passed = 0;
-function test(name: string, fn: () => void) {
-  try {
-    fn();
-    passed += 1;
-    console.log(`✓ ${name}`);
-  } catch (err) {
-    console.error(`✗ ${name}`);
-    console.error(err);
-    process.exitCode = 1;
-  }
+const pending: Promise<void>[] = [];
+function test(name: string, fn: () => void | Promise<void>) {
+  const task = (async () => {
+    try {
+      await fn();
+      passed += 1;
+      console.log(`✓ ${name}`);
+    } catch (err) {
+      console.error(`✗ ${name}`);
+      console.error(err);
+      process.exitCode = 1;
+    }
+  })();
+  pending.push(task);
 }
 
 // ---------------------------------------------------------------- 시간 모델
@@ -355,4 +366,286 @@ test('트림은 드래그 시작 상태 + 총 이동량이라 되돌리면 원�
   assert.ok(again.texts[0].end >= there.texts[0].end);
 });
 
-console.log(`\n엔진 테스트 ${passed}개 통과`);
+
+// ---------------------------------------------------------------- 모두비 컷: 레퍼런스 분석
+function grayFrame(t: number, value: number, bandRow = -1): GrayFrame {
+  const w = 32;
+  const h = 18;
+  const data = new Float32Array(w * h).fill(value);
+  if (bandRow >= 0) {
+    for (let y = bandRow; y < bandRow + 2; y += 1) {
+      for (let x = 4; x < w - 4; x += 1) data[y * w + x] = x % 2 === 0 ? 1 : 0;
+    }
+  }
+  return { t, w, h, data };
+}
+
+test('레퍼런스 분석: 하드 컷 3곳을 찾아 샷 4개 · 템포 1초로 요약한다', () => {
+  const frames: GrayFrame[] = [];
+  const colors = [0.15, 0.85, 0.35, 0.65];
+  for (let i = 0; i < 12; i += 1) {
+    frames.push(grayFrame(i * 0.25 + 0.125, colors[Math.min(3, Math.floor(i / 3))]));
+  }
+  const result = analyzeGrayFrames(frames, 3);
+  assert.equal(result.shots.length, 4, `shots ${result.shots.length}`);
+  assert.ok(Math.abs(result.avgShot - 0.75) < 0.01, `avgShot ${result.avgShot}`);
+  assert.ok(result.confidence > 0.5, `confidence ${result.confidence}`);
+  assert.equal(result.sampleCount, 12);
+});
+
+test('레퍼런스 분석: 하단 자막 띠 위치를 찾고, 없으면 82% 로 둔다', () => {
+  const frames: GrayFrame[] = [];
+  for (let i = 0; i < 6; i += 1) frames.push(grayFrame(i, 0.2, 14));
+  const found = estimateSubtitleY(frames);
+  assert.ok(found.yPercent > 70 && found.yPercent < 92, `y=${found.yPercent}`);
+  assert.ok(found.confidence > 0, 'subtitle confidence');
+
+  const plain: GrayFrame[] = [];
+  for (let i = 0; i < 6; i += 1) plain.push(grayFrame(i, 0.5));
+  assert.equal(estimateSubtitleY(plain).yPercent, 82);
+});
+
+test('스타일 프리셋: 레퍼런스 보고서 → 역할·템포·자막 위치·목표 길이', () => {
+  const preset = presetFromReference(
+    {
+      fileName: 'food-ref.mp4',
+      duration: 12,
+      avgShot: 1.4,
+      shots: [{ start: 0, end: 1.4 }, { start: 1.4, end: 2.8 }, { start: 2.8, end: 4.2 }, { start: 4.2, end: 6 }],
+      motion: 0.02,
+      brightness: 0.5,
+      subtitleY: 76,
+      confidence: 0.8,
+    },
+    [
+      { id: 'opening', label: '오프닝', weight: 0.85 },
+      { id: 'detail', label: '음식 완성', weight: 1 },
+      { id: 'closing', label: '엔딩', weight: 1.2 },
+    ],
+    '내 맛집 스타일',
+  );
+  assert.equal(preset.name, '내 맛집 스타일');
+  assert.equal(preset.targetLength, 12);
+  assert.ok(Math.abs(preset.cutTempo - 1.4) < 1e-9);
+  assert.equal(preset.subtitle.yPercent, 76);
+  assert.equal(preset.roles.length, 3);
+  assert.equal(preset.metrics?.shotCount, 4);
+});
+
+// ---------------------------------------------------------------- 모두비 컷: 구간 점수 · 초안
+function fakeSource(id: string, duration = 6): SourceDoc {
+  return {
+    id,
+    name: `${id}.mp4`,
+    url: `blob:${id}`,
+    duration,
+    width: 1080,
+    height: 1920,
+    hasAudio: true,
+    sizeBytes: 1000,
+    addedAt: 0,
+  };
+}
+
+function fakeMetrics(duration: number) {
+  const metrics = [];
+  for (let t = 0.25; t < duration; t += 0.5) {
+    metrics.push({ t, brightness: 0.55, edge: 0.12, motion: t > 2 && t < 2.5 ? 0.3 : 0.02 });
+  }
+  return metrics;
+}
+
+test('구간 점수: 컷이 끼는 구간은 감점되고 후보는 겹치지 않는다', () => {
+  const metrics = fakeMetrics(6);
+  const segments = segmentCandidates(metrics, 6, 2, 6);
+  assert.ok(segments.length > 1);
+  for (let i = 0; i < segments.length; i += 1) {
+    for (let j = i + 1; j < segments.length; j += 1) {
+      const a = segments[i];
+      const b = segments[j];
+      assert.ok(a.start >= b.end - 0.05 || b.start >= a.end - 0.05, '후보 구간이 겹치면 안 된다');
+    }
+  }
+  assert.ok(segments.every((segment) => segment.end <= 6.001));
+});
+
+test('구간 점수: 원본이 창보다 짧아도 0초에서 시작하는 후보를 만든다', () => {
+  const segments = segmentCandidates(fakeMetrics(2.8), 2.8, 6, 4);
+  assert.ok(segments.length > 0);
+  assert.ok(segments.some((segment) => segment.start === 0));
+  assert.ok(segments.every((segment) => segment.end <= 2.801));
+});
+
+test('초안: 원본 3개 + 메모 → 역할별 컷 3개 · 제목 · 메모 자막', () => {
+  const sources = [fakeSource('a'), fakeSource('b'), fakeSource('c')];
+  const analyses = new Map(
+    sources.map((source) => [source.id, analyzeSourceMetrics(source.id, source.duration, fakeMetrics(source.duration))]),
+  );
+  const plan = buildDraftPlan({
+    sources,
+    analyses,
+    preset: BUILTIN_PRESETS[0],
+    memo: '우니크림파스타는 그릇을 긁어 먹었어요. 아귀 가라아게는 바삭했어요.',
+    titleName: '오롯실비',
+  });
+  assert.equal(plan.clips.length, 3);
+  assert.equal(plan.summary.title, '오롯실비');
+  assert.ok(plan.texts.some((text) => text.hook && text.text === '오롯실비'), '제목');
+  assert.ok(plan.texts.some((text) => !text.hook && text.text.includes('우니크림파스타')), '메모 자막');
+  assert.ok(plan.clips.every((clip) => clip.trimEnd > clip.trimStart));
+  assert.ok(plan.clips.every((clip) => clip.sourceId), '원본 식별자');
+  assert.ok(plan.summary.totalLength > 0);
+});
+
+test('초안 재적용: 잠긴 컷·자막은 보존하고 나머지만 바꾼다', () => {
+  const sources = [fakeSource('a'), fakeSource('b')];
+  const analyses = new Map(
+    sources.map((source) => [source.id, analyzeSourceMetrics(source.id, source.duration, fakeMetrics(source.duration))]),
+  );
+  const plan = buildDraftPlan({ sources, analyses, preset: BUILTIN_PRESETS[0], memo: '한 줄', titleName: '가게' });
+  const base = applyDraftToProject(emptyProject(1080, 1920), plan, { presetId: 'food-30', memo: '한 줄' });
+  const lockedClip = { ...base.clips[0], id: 'locked-clip', locked: true, trimStart: 1.1, trimEnd: 1.9 };
+  const lockedText = { ...base.texts[0], id: 'locked-text', locked: true, text: '내가 쓴 자막' };
+  const first = {
+    ...base,
+    clips: [lockedClip, ...base.clips.slice(1)],
+    texts: [lockedText, ...base.texts.slice(1)],
+  };
+  const second = buildDraftPlan({ sources, analyses, preset: BUILTIN_PRESETS[1], memo: '다른 메모', titleName: '가게' });
+  const applied = applyDraftToProject(first, second, { presetId: 'travel-20', memo: '다른 메모' });
+  assert.ok(applied.clips.some((clip) => clip.id === 'locked-clip'), '잠긴 컷 보존');
+  assert.ok(applied.texts.some((text) => text.id === 'locked-text' && text.text === '내가 쓴 자막'), '잠긴 자막 보존');
+  assert.ok((applied.log ?? []).some((entry) => entry.kind === 'draft'));
+});
+
+test('역할별 목표 길이의 합은 목표 길이와 같다', () => {
+  const roles = BUILTIN_PRESETS[0].roles;
+  const lengths = roleDurations(roles, 30, true);
+  const sum = lengths.reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sum - 30) < 0.05, `sum ${sum}`);
+  const off = roleDurations(roles, 30, false);
+  assert.ok(off.every((value) => value > 2 && value < 3.1));
+});
+
+test('대체 후보: 서로 다른 원본에서 최대 3개를 고른다', () => {
+  const sources = [fakeSource('a'), fakeSource('b'), fakeSource('c'), fakeSource('d')];
+  const analyses = new Map(
+    sources.map((source) => [source.id, analyzeSourceMetrics(source.id, source.duration, fakeMetrics(source.duration))]),
+  );
+  const clips = analyses.get('a')!.segments.length
+    ? [{ ...makeClip({ id: 'c1', srcUrl: 'blob:a', name: 'a.mp4', duration: 6, width: 1080, height: 1920, hasAudio: true }), sourceId: 'a', trimStart: 0.5, trimEnd: 2.5 }]
+    : [];
+  const candidates = rankCandidates(clips[0], sources, analyses, 3);
+  assert.ok(candidates.length <= 3);
+  assert.ok(candidates.length > 0);
+  const unique = new Set(candidates.map((candidate) => candidate.sourceId));
+  assert.equal(unique.size, candidates.length, '후보는 원본이 겹치지 않는다');
+  assert.ok(candidates.every((candidate) => candidate.end <= 6.001));
+});
+
+// ---------------------------------------------------------------- 모두비 컷: 프로젝트 저장
+test('프로젝트 스냅샷: blob URL 을 지우고, JSON 으로 왕복해도 편집 정보가 남는다', async () => {
+  const source = fakeSource('a');
+  const base = emptyProject(1080, 1920);
+  const project = {
+    ...base,
+    name: '오롯실비 30초',
+    memo: '우니크림파스타는 그릇을 긁어 먹었어요',
+    sources: [source],
+    clips: [
+      {
+        ...makeClip({ id: 'c1', srcUrl: source.url, name: source.name, duration: 6, width: 1080, height: 1920, hasAudio: true }),
+        sourceId: 'a',
+        locked: true,
+        role: '오프닝',
+      },
+    ],
+    texts: [
+      {
+        id: 't1',
+        text: '긁어 먹은 파스타',
+        start: 0.2,
+        end: 3,
+        x: 0.5,
+        y: 0.8,
+        fontSize: 7,
+        font: 'pretendard',
+        weight: 'bold',
+        color: '#FFFFFF',
+        accent: '#FFE14D',
+        strokeColor: '#000000',
+        strokeWidth: 0.1,
+        boxOpacity: 0,
+        boxColor: '#000000',
+        preset: 'highlight' as const,
+        anim: { ...DEFAULT_ANIM },
+        hook: false,
+        locked: true,
+      },
+    ],
+    masks: [
+      {
+        id: 'm1',
+        shape: 'rectangle' as const,
+        mode: 'pixelate' as const,
+        strength: 60,
+        start: 1,
+        end: 3,
+        x: 0.3,
+        y: 0.3,
+        w: 0.3,
+        h: 0.2,
+        feather: 0.1,
+        rotation: 0,
+        roundness: 0.2,
+        invert: false,
+        keys: [{ t: 0, x: 0.3, y: 0.3, w: 0.3, h: 0.2 }],
+        locked: true,
+      },
+    ],
+  };
+  const snapshot = makeSnapshot(project, BUILTIN_PRESETS[0]);
+  assert.equal(snapshot.doc.clips[0].srcUrl, '');
+  assert.equal(snapshot.doc.sources?.[0].url, '');
+  assert.equal(snapshot.sourceRefs.length, 1);
+  assert.equal(snapshot.doc.masks[0].keys.length, 1);
+
+  const file = new File([snapshotToJson(snapshot)], 'p.modoovi.json', { type: 'application/json' });
+  const parsed = await parseSnapshotFile(file);
+  assert.equal(parsed.format, 'modoovi-cut');
+  assert.equal(parsed.doc.texts[0].locked, true);
+  assert.equal(parsed.doc.clips[0].locked, true);
+  assert.equal(parsed.memo, project.memo);
+});
+
+test('프로젝트 재열기: 현재 열려 있는 같은 원본으로 참조를 되살린다', async () => {
+  const source = fakeSource('a');
+  const base = emptyProject(1080, 1920);
+  const project = {
+    ...base,
+    sources: [source],
+    clips: [
+      {
+        ...makeClip({ id: 'c1', srcUrl: source.url, name: source.name, duration: 6, width: 1080, height: 1920, hasAudio: true }),
+        sourceId: 'a',
+        trimStart: 1,
+        trimEnd: 3,
+      },
+    ],
+  };
+  const snapshot = makeSnapshot(project, null);
+  const result = await relinkSnapshot(snapshot, [], [source]);
+  assert.equal(result.missing.length, 0);
+  assert.equal(result.doc.clips[0].srcUrl, source.url);
+  assert.equal(result.doc.clips[0].trimStart, 1);
+  assert.equal(result.doc.sources?.length, 1);
+
+  const empty = await relinkSnapshot(snapshot, [], []);
+  assert.equal(empty.missing.length, 1);
+  assert.equal(empty.missing[0].name, 'a.mp4');
+  assert.equal(empty.doc.clips[0].srcUrl, '');
+});
+
+void Promise.all(pending).then(() => {
+  console.log(`\n엔진 테스트 ${passed}개 통과`);
+});

@@ -11,7 +11,7 @@ import { ActionButton, Chips, Label, RangeRow, SheetShell } from './common';
  * 시작·중간·끝에 키를 찍으면 그 사이 위치와 크기가 자동으로 보간된다.
  */
 export function MaskSheet({ onClose }: { onClose: () => void }) {
-  const { project, setProject, getTime, duration, selectedMaskId, setSelectedMaskId, showToast, seek } = useEditor();
+  const { project, setProject, getTime, duration, selectedMaskId, setSelectedMaskId, showToast, seek, markLocked } = useEditor();
   const selected = project.masks.find((m) => m.id === selectedMaskId) ?? null;
 
   const patch = useCallback(
@@ -19,8 +19,9 @@ export function MaskSheet({ onClose }: { onClose: () => void }) {
       setProject((prev) => ({ ...prev, masks: prev.masks.map((m) => (m.id === id ? { ...m, ...next } : m)) }), {
         history,
       });
+      markLocked('mask', id);
     },
-    [setProject],
+    [markLocked, setProject],
   );
 
   const add = useCallback(() => {

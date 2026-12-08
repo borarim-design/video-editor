@@ -17,7 +17,8 @@ export function TopBar({ onExport }: { onExport: () => void }) {
         <span className="grid h-5 w-5 place-items-center rounded-md bg-gradient-to-br from-neon to-neon-cyan text-[10px]">
           ✂
         </span>
-        릴컷 스튜디오
+        모두비 컷
+        <span className="hidden text-[9px] font-semibold text-studio-500 sm:inline">AI 영상 편집기</span>
       </span>
 
       <div className="ml-1 flex overflow-hidden rounded-lg border border-studio-600">

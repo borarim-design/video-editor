@@ -129,6 +129,7 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
     setSelectedStickerId,
     playing,
     pause,
+    markLocked,
   } = useEditor();
 
   const [pps, setPps] = useState(compact ? 46 : 56); // px per second
@@ -255,13 +256,18 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
     [previewAt, setProject],
   );
 
-  const onTrimUp = useCallback((event: React.PointerEvent) => {
-    const drag = dragRef.current;
-    if (!drag || drag.kind !== 'trim') return;
-    event.stopPropagation();
-    dragRef.current = null;
-    setHud(null);
-  }, []);
+  const onTrimUp = useCallback(
+    (event: React.PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || drag.kind !== 'trim') return;
+      event.stopPropagation();
+      dragRef.current = null;
+      setHud(null);
+      // 직접 자른 블록은 자동 잠금 — 이후 AI 초안/대체가 건드리지 않는다.
+      if (drag.block === 'clip' || drag.block === 'text' || drag.block === 'mask') markLocked(drag.block, drag.id);
+    },
+    [markLocked],
+  );
 
   const fmt = (s: number) => {
     const m = Math.floor(s / 60);
@@ -397,6 +403,10 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
                           data-testid={`clip-${slot.index}`}
                           data-duration={slot.duration.toFixed(3)}
                           data-start={slot.start.toFixed(3)}
+                          data-locked={slot.clip.locked ? 'true' : 'false'}
+                          data-clip-id={slot.clip.id}
+                          data-trim={`${slot.clip.trimStart.toFixed(2)}-${slot.clip.trimEnd.toFixed(2)}`}
+                          data-source={slot.clip.sourceId ?? ''}
                           onPointerDown={(event) => {
                             event.stopPropagation();
                             selectBlock('clip', slot.clip.id);
@@ -409,6 +419,7 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
                           <ClipThumbs src={slot.clip.srcUrl} sourceStart={slot.sourceStart} length={slot.duration} />
                           <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col px-1.5 leading-tight">
                             <span className="truncate text-[9px] font-semibold text-white">
+                              {slot.clip.locked ? '🔒 ' : ''}
                               {slot.index + 1}. {slot.clip.name.replace(/\.[^.]+$/, '')}
                             </span>
                             <span className="truncate text-[8px] leading-tight text-white/70">
@@ -437,6 +448,7 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
                           data-testid={`text-block-${text.id}`}
                           data-duration={(text.end - text.start).toFixed(3)}
                           data-start={text.start.toFixed(3)}
+                          data-locked={text.locked ? 'true' : 'false'}
                           onPointerDown={(event) => {
                             event.stopPropagation();
                             selectBlock('text', text.id);
@@ -448,6 +460,7 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
                           style={{ left: text.start * pps, width: Math.max(26, (text.end - text.start) * pps) }}
                         >
                           <span className="pointer-events-none truncate px-1.5">
+                            {text.locked ? '🔒 ' : ''}
                             {text.hook ? '🔥 ' : ''}
                             {text.text.slice(0, 18) || '자막'}
                           </span>
@@ -472,6 +485,7 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
                           data-testid={`mask-block-${mask.id}`}
                           data-duration={(mask.end - mask.start).toFixed(3)}
                           data-start={mask.start.toFixed(3)}
+                          data-locked={mask.locked ? 'true' : 'false'}
                           onPointerDown={(event) => {
                             event.stopPropagation();
                             selectBlock('mask', mask.id);
@@ -483,6 +497,7 @@ export function TimelinePanel({ compact = false }: { compact?: boolean }) {
                           style={{ left: mask.start * pps, width: Math.max(26, (mask.end - mask.start) * pps) }}
                         >
                           <span className="pointer-events-none truncate px-1.5">
+                            {mask.locked ? '🔒 ' : ''}
                             {mask.mode === 'blur' ? '💨' : '▦'} {mask.strength}%
                             {mask.keys.length ? ` · 키${mask.keys.length}` : ''}
                           </span>

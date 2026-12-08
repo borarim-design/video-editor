@@ -34,6 +34,12 @@ export interface ClipDoc {
   /** 같은 파일을 여러 번 잘라 쓸 수 있으므로 클립마다 URL 을 들고 있다. */
   srcUrl: string;
   name: string;
+  /** 원본 라이브러리(SourceDoc) 식별자 — 프로젝트를 다시 열 때 파일을 다시 연결하는 열쇠 */
+  sourceId?: string;
+  /** 장면 역할(오프닝·음식 완성·공간 소개…) — 초안 생성·대체 후보가 쓴다 */
+  role?: string;
+  /** 사용자가 직접 고친 컷 — AI 초안 재적용/부분 재생성에서 보호된다 */
+  locked?: boolean;
   /** 원본 길이(초) */
   mediaDuration: number;
   mediaWidth: number;
@@ -59,6 +65,10 @@ export interface ClipDoc {
 
 export interface TextDoc {
   id: string;
+  /** 'draft' = 초안이 만든 자막(메모 기반), 'manual' = 사용자가 얹은 자막 */
+  source?: 'draft' | 'manual';
+  /** 사용자가 직접 고친 자막 — 초안 재적용에서 보호된다 */
+  locked?: boolean;
   text: string;
   start: number;
   /** 표시가 끝나는 시각(초). start 보다 크다. */
@@ -95,6 +105,8 @@ export interface MaskKey {
 
 export interface MaskDoc {
   id: string;
+  /** 사용자가 지정한 모자이크 — 초안 재적용에서 보호된다 */
+  locked?: boolean;
   shape: 'rectangle' | 'circle' | 'heart' | 'star' | 'linear' | 'mirror';
   mode: 'blur' | 'pixelate';
   /** 0..100 */
@@ -131,6 +143,7 @@ export interface StickerDoc {
 
 export interface AudioDoc {
   id: string;
+  locked?: boolean;
   name: string;
   src: string;
   duration: number;
@@ -146,8 +159,43 @@ export interface AudioDoc {
 
 export type AspectId = '9:16' | '3:4' | '1:1' | '16:9' | '4:5';
 
+/**
+ * 촬영 폴더에서 불러온 원본 하나.
+ * 프로젝트는 이 목록의 `id` 만 기억하고, 재생은 `url`(blob:)로 한다.
+ * 파일 자체는 기기 밖으로 나가지 않는다.
+ */
+export interface SourceDoc {
+  id: string;
+  name: string;
+  /** 폴더를 통째로 열었을 때의 상대 경로(webkitRelativePath) */
+  path?: string;
+  url: string;
+  duration: number;
+  width: number;
+  height: number;
+  hasAudio: boolean;
+  sizeBytes?: number;
+  lastModified?: number;
+  addedAt: number;
+}
+
+/** 무엇이 바뀌었는지 남기는 편집 이력 한 줄 */
+export interface ChangeLogEntry {
+  at: number;
+  kind: string;
+  detail: string;
+}
+
 export interface ProjectDoc {
   name: string;
+  /** 촬영 폴더 원본 라이브러리(초안 생성·대체 후보의 재료) */
+  sources?: SourceDoc[];
+  /** 한 줄 메모 — 무음 영상의 자막 재료 */
+  memo?: string;
+  /** 마지막으로 적용한 스타일 프리셋 id */
+  presetId?: string | null;
+  /** 편집 이력(저장·재적용·교체 기록) */
+  log?: ChangeLogEntry[];
   aspect: AspectId;
   /** 원본(첫 클립) 해상도 — 비율 변환의 기준 */
   sourceWidth: number;
@@ -427,5 +475,9 @@ export function emptyProject(width = 1080, height = 1920): ProjectDoc {
     audio: [],
     grade: { look: 'none', lookAmount: 100, adjust: { exposure: 0, brightness: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, vignette: 0, grain: 0 } },
     masterVolume: 1,
+    sources: [],
+    memo: '',
+    presetId: null,
+    log: [],
   };
 }

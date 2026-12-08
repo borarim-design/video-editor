@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useEditor } from '../../editor/EditorContext';
 import { probeVideoFile } from '../../engine/media';
-import { makeClip, layoutSlots, type AudioDoc, type ClipDoc } from '../../engine/timeline';
+import { makeClip, layoutSlots, type AudioDoc, type ClipDoc, type SourceDoc } from '../../engine/timeline';
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, Label, RangeRow, SheetShell } from './common';
 import { STICKER_FRAMES } from '../../lib/presets';
@@ -19,6 +19,7 @@ export function MediaSheet({ onClose }: { onClose: () => void }) {
       if (!files || !files.length) return;
       setBusy(true);
       const added: ClipDoc[] = [];
+      const addedSources: SourceDoc[] = [];
       for (const file of Array.from(files)) {
         try {
           const meta = await probeVideoFile(file);
@@ -26,8 +27,22 @@ export function MediaSheet({ onClose }: { onClose: () => void }) {
             showToast(`${file.name}: 해상도를 읽지 못했어요`, 'error');
             continue;
           }
-          added.push(
-            makeClip({
+          const sourceId = uid('src');
+          addedSources.push({
+            id: sourceId,
+            name: meta.name,
+            path: file.webkitRelativePath || undefined,
+            url: meta.url,
+            duration: meta.duration,
+            width: meta.width,
+            height: meta.height,
+            hasAudio: meta.hasAudio,
+            sizeBytes: file.size,
+            lastModified: file.lastModified,
+            addedAt: Date.now(),
+          });
+          added.push({
+            ...makeClip({
               id: uid('clip'),
               srcUrl: meta.url,
               name: meta.name,
@@ -36,7 +51,8 @@ export function MediaSheet({ onClose }: { onClose: () => void }) {
               height: meta.height,
               hasAudio: meta.hasAudio,
             }),
-          );
+            sourceId,
+          });
         } catch (err) {
           showToast(err instanceof Error ? err.message : `${file.name} 을 열지 못했어요`, 'error');
         }
@@ -45,6 +61,7 @@ export function MediaSheet({ onClose }: { onClose: () => void }) {
         setProject((prev) => ({
           ...prev,
           clips: [...prev.clips, ...added],
+          sources: [...(prev.sources ?? []), ...addedSources],
           sourceWidth: prev.clips.length ? prev.sourceWidth : added[0].mediaWidth,
           sourceHeight: prev.clips.length ? prev.sourceHeight : added[0].mediaHeight,
           // 첫 영상의 비율을 그대로 시작값으로

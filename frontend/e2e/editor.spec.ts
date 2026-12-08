@@ -109,7 +109,7 @@ test.describe('릴컷 스튜디오 편집 흐름', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByText('릴컷 스튜디오')).toBeVisible();
+    await expect(page.getByText('모두비 컷').first()).toBeVisible();
     await expect(page.getByTestId('preview-canvas')).toBeVisible();
     await expect(page.getByTestId('tool-dock')).toBeVisible();
 

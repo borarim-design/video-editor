@@ -10,6 +10,7 @@ import React, {
 import { VideoPool } from '../engine/media';
 import { onStickerImageLoaded } from '../lib/stickers';
 import { layoutSlots, totalDuration, type ProjectDoc } from '../engine/timeline';
+import { isLocked, setLocked, type LockKind } from '../lib/locks';
 
 /**
  * 편집기 하나의 상태: 프로젝트 · 되돌리기 · 선택 · 재생 시계.
@@ -58,6 +59,12 @@ interface EditorState {
   pool: VideoPool;
   duration: number;
 
+  /** 직접 고친 블록을 잠근다(이미 잠겼으면 아무 일도 하지 않는다). */
+  markLocked: (kind: LockKind, id: string) => void;
+  /** 잠금 토글 — 사용자가 명시적으로 켜고 끈 것은 이력에 남긴다. */
+  toggleLock: (kind: LockKind, id: string) => void;
+  isLocked: (kind: LockKind, id: string) => boolean;
+
   toast: Toast | null;
   showToast: (message: string, tone?: 'ok' | 'error') => void;
 }
@@ -84,6 +91,10 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
       adjust: { exposure: 0, brightness: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, vignette: 0, grain: 0 },
     },
     masterVolume: 1,
+    sources: [],
+    memo: '',
+    presetId: null,
+    log: [],
   }));
 
   const undoStack = useRef<ProjectDoc[]>([]);
@@ -335,6 +346,29 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     window.setTimeout(() => setToast((cur) => (cur && cur.message === message ? null : cur)), 2600);
   }, []);
 
+  const markLocked = useCallback(
+    (kind: LockKind, id: string) => {
+      setProjectState((prev) => {
+        if (isLocked(prev, kind, id)) return prev;
+        return setLocked(prev, kind, id, true);
+      });
+    },
+    [],
+  );
+
+  const toggleLock = useCallback((kind: LockKind, id: string) => {
+    setProjectState((prev) => {
+      const next = setLocked(prev, kind, id, !isLocked(prev, kind, id), { log: true });
+      undoStack.current.push(prev);
+      if (undoStack.current.length > HISTORY_LIMIT) undoStack.current.shift();
+      redoStack.current = [];
+      setHistoryVersion((v) => v + 1);
+      return next;
+    });
+  }, []);
+
+  const isLockedHere = useCallback((kind: LockKind, id: string) => isLocked(projectRef.current, kind, id), []);
+
   useEffect(() => {
     // 일시정지 상태에서 탐색이 끝나면 정확한 프레임을 다시 그린다.
     pool.onFrameSeeked = () => notify();
@@ -399,6 +433,9 @@ export function EditorProvider({ children }: { children: React.ReactNode }) {
     setSoundOn,
     pool,
     duration,
+    markLocked,
+    toggleLock,
+    isLocked: isLockedHere,
     toast,
     showToast,
   };

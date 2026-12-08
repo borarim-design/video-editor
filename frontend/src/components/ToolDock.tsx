@@ -9,6 +9,7 @@ import { MaskSheet } from './sheets/MaskSheet';
 import { LookSheet, TransitionSheet } from './sheets/LookSheet';
 import { ClipSheet } from './sheets/ClipSheet';
 import { ExportSheet } from './sheets/ExportSheet';
+import { ModooviSheet } from './modoovi/ModooviSheet';
 
 export type SheetId =
   | 'media'
@@ -22,6 +23,7 @@ export type SheetId =
   | 'clip'
   | 'export'
   | 'anim'
+  | 'ai'
   | null;
 
 const TOOLS: { id: Exclude<SheetId, null | 'clip' | 'transition' | 'export' | 'anim'>; label: string; icon: string }[] = [
@@ -32,6 +34,7 @@ const TOOLS: { id: Exclude<SheetId, null | 'clip' | 'transition' | 'export' | 'a
   { id: 'look', label: '필터', icon: '🎨' },
   { id: 'sticker', label: '스티커', icon: '⭐' },
   { id: 'audio', label: '오디오', icon: '🎵' },
+  { id: 'ai', label: '모두비', icon: '✨' },
 ];
 
 const KIND_LABEL: Record<BlockKind, string> = {
@@ -57,6 +60,7 @@ function TrimBar() {
     selectedStickerId,
     selectedAudioId,
     showToast,
+    markLocked,
   } = useEditor();
 
   const target: { kind: BlockKind; id: string } | null = selectedClipId
@@ -81,6 +85,9 @@ function TrimBar() {
       return;
     }
     setProject(() => next);
+    if (target.kind === 'clip' || target.kind === 'text' || target.kind === 'mask') {
+      markLocked(target.kind, target.id);
+    }
   };
 
   const btn =
@@ -212,6 +219,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
             </div>
           ) : null}
           {sheet === 'export' ? <ExportSheet onClose={close} /> : null}
+          {sheet === 'ai' ? <ModooviSheet onClose={close} /> : null}
         </div>
       ) : null}
 
@@ -293,7 +301,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
       {!open && anySelection ? <TrimBar /> : null}
 
       <nav
-        className="mx-auto grid w-full max-w-[560px] shrink-0 grid-cols-7 gap-0.5 border-t border-studio-700/80 bg-studio-950/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5"
+        className="mx-auto grid w-full max-w-[560px] shrink-0 grid-cols-8 gap-0.5 border-t border-studio-700/80 bg-studio-950/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5"
         data-testid="tool-dock"
       >
         {TOOLS.map((tool) => (
