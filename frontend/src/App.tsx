@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { ModeBar, readMode, writeMode, type AppMode } from './components/ModeBar';
 import VideoMode from './VideoMode';
-import CardnewsMode from './cardnews/App';
+
+const CardnewsMode = lazy(() => import('./cardnews/App'));
 
 /**
  * 통합 앱 셸 — 영상(모두비 컷)과 카드뉴스가 한 레포·한 번들·한 디자인 루트를 쓴다.
@@ -43,7 +44,17 @@ export default function App() {
         data-testid="cardnews-mode"
         style={{ display: mode === 'cardnews' ? undefined : 'none' }}
       >
-        {mounted && cardnewsReady ? <CardnewsMode /> : null}
+        {mounted && cardnewsReady ? (
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center text-sm text-studio-400">
+                카드뉴스 불러오는 중…
+              </div>
+            }
+          >
+            <CardnewsMode />
+          </Suspense>
+        ) : null}
       </div>
     </div>
   );

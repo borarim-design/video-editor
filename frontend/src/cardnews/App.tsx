@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import './styles.css';
 import { ensureFontsLoaded } from '../design-kit/fonts';
 import type { Card, CardLayoutPreset, CardStyle, Doc } from './types';
 import { applyTheme, defaultDoc, emptyCard, loadDoc, moveCard, saveDoc, uid } from './doc';

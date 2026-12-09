@@ -5,7 +5,7 @@ import { makeClip, layoutSlots, type AudioDoc, type ClipDoc, type SourceDoc } fr
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, Label, RangeRow, SheetShell } from './common';
 import { BubbleEditor } from './BubbleEditor';
-import { STICKER_FRAMES } from '../../lib/presets';
+import { STICKER_FRAMES } from '../../design-kit/presets';
 
 /** 영상 추가 — 여러 개를 한 번에 고르면 타임라인에 차례로 붙는다. */
 export function MediaSheet({ onClose }: { onClose: () => void }) {

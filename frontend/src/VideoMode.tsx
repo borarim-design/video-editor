@@ -10,7 +10,7 @@ import { CandidatesPanel } from './components/modoovi/CandidatesPanel';
 import { InspectorPanel } from './components/modoovi/InspectorPanel';
 import { ProjectPanel } from './components/modoovi/ProjectPanel';
 import { LockList } from './components/modoovi/ModooviSheet';
-import { ensureFontsLoaded } from './lib/fonts';
+import { ensureFontsLoaded } from './design-kit/fonts';
 
 function Toast() {
   const { toast } = useEditor();

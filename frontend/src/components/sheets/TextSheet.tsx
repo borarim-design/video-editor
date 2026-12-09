@@ -2,11 +2,18 @@ import { useCallback } from 'react';
 import { useEditor } from '../../editor/EditorContext';
 import { ANIM_PRESETS, DEFAULT_ANIM, type AnimSpec } from '../../engine/ease';
 import type { TextDoc } from '../../engine/timeline';
-import { FONT_CATALOG } from '../../lib/font-catalog';
-import { ensureFont, fontFamilyName } from '../../lib/fonts';
-import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_STYLE, HOOK_PRESETS, PRESETS, type HookPresetDef } from '../../lib/presets';
+import { FONT_CATALOG } from '../../design-kit/font-catalog';
+import { ensureFont, fontFamilyName } from '../../design-kit/fonts';
+import {
+  COLOR_CHIPS,
+  DEFAULT_DECOR,
+  DEFAULT_HOOK,
+  DEFAULT_STYLE,
+  HOOK_PRESETS,
+  PRESETS,
+  type HookPresetDef,
+} from '../../design-kit/presets';
 import { colorChipPatch, hookTextPatch, preloadPresetFonts, subtitleTextPatch } from '../../lib/hook-presets';
-import { COLOR_CHIPS } from '../../lib/presets';
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, ColorRow, Label, RangeRow, SheetShell } from './common';
 

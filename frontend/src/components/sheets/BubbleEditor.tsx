@@ -10,9 +10,9 @@ import {
   BUBBLE_TAIL_LABEL,
   isLightColor,
   newBubble,
-} from '../../lib/bubbles';
-import { FONT_CATALOG } from '../../lib/font-catalog';
-import { ensureFont, fontFamilyName } from '../../lib/fonts';
+} from '../../design-kit/bubbles';
+import { FONT_CATALOG } from '../../design-kit/font-catalog';
+import { ensureFont, fontFamilyName } from '../../design-kit/fonts';
 import { uid } from '../../lib/format';
 import type { BubbleColorId, BubbleShapeKind, BubbleStickerDoc, BubbleTailId } from '../../types';
 import { ActionButton, Label, RangeRow } from './common';

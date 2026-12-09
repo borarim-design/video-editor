@@ -2,7 +2,7 @@
  * Canvas 실시간 미리보기 — backend/app/subtitle_draw.py, renderer.py 와 같은 계산.
  */
 import type { Cue, EditSpec, HookTitle, MintHeader, PersonTrack, SpeedLines, SubtitleStyle } from '../types';
-import { fontFamilyName } from './fonts';
+import { fontFamilyName } from '../design-kit/fonts';
 import {
   SPACE_ADVANCE,
   boxAtFrames,
@@ -24,10 +24,10 @@ import {
   type HookLine,
   type Measure,
 } from './layout';
-import { hookDecorOf } from './presets';
-import { drawBubbleCard } from './bubbles';
-import { drawStickers, type StickerDrawOptions } from './stickers';
-import { drawOverlays } from './widgets';
+import { hookDecorOf } from '../design-kit/presets';
+import { drawBubbleCard } from '../design-kit/bubbles';
+import { drawStickers, type StickerDrawOptions } from '../design-kit/stickers';
+import { drawOverlays } from '../design-kit/widgets';
 
 /** 3D 레이어드 겹의 가로 이동 비율 — 세로 이동(1)에 대한 값. 거의 아래로만 쌓아야
  *  글자가 두 번 겹쳐 찍힌 것처럼 보이지 않는다(레퍼런스 제주 3D 도 아래 방향). */

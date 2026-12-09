@@ -3,7 +3,7 @@ import { useEditor } from '../editor/EditorContext';
 import { outputGeometry } from '../lib/layout';
 import { renderFrame, maskAt } from '../engine/renderer';
 import { layoutSlots, visibleSlotsAt } from '../engine/timeline';
-import { bubbleBoxes } from '../lib/bubbles';
+import { bubbleBoxes } from '../design-kit/bubbles';
 import { formatTime } from '../lib/format';
 
 /**

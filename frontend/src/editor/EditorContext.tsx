@@ -8,8 +8,8 @@ import React, {
   useState,
 } from 'react';
 import { VideoPool } from '../engine/media';
-import { onStickerImageLoaded } from '../lib/stickers';
-import { DEFAULT_OVERLAYS } from '../lib/presets';
+import { onStickerImageLoaded } from '../design-kit/stickers';
+import { DEFAULT_OVERLAYS } from '../design-kit/presets';
 import { layoutSlots, totalDuration, type ProjectDoc } from '../engine/timeline';
 import { isLocked, setLocked, type LockKind } from '../lib/locks';
 

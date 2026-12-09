@@ -29,8 +29,8 @@ import {
   estimateBubbleSize,
   isLightColor,
   newBubble,
-} from '../src/lib/bubbles';
-import { DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from '../src/lib/presets';
+} from '../src/design-kit/bubbles';
+import { DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from '../src/design-kit/presets';
 import { hookTextPatch, subtitleTextPatch } from '../src/lib/hook-presets';
 import type { TextDoc } from '../src/engine/timeline';
 import type { SourceDoc } from '../src/engine/timeline';

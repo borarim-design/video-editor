@@ -7,8 +7,8 @@
  */
 import type { TextDoc } from '../engine/timeline';
 import type { HookTitle } from '../types';
-import { FONT_CATALOG } from './font-catalog';
-import { ensureFont } from './fonts';
+import { FONT_CATALOG } from '../design-kit/font-catalog';
+import { ensureFont } from '../design-kit/fonts';
 import {
   COLOR_CHIPS,
   DEFAULT_DECOR,
@@ -16,7 +16,7 @@ import {
   type ColorChipDef,
   type HookPresetDef,
   type PresetDef,
-} from './presets';
+} from '../design-kit/presets';
 
 /** 프리셋이 쓰는 폰트를 미리 불러온다(줄별·태그 폰트 포함) */
 export function preloadPresetFonts(def: HookPresetDef): void {

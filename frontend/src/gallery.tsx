@@ -8,8 +8,8 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import { drawHook, drawSubtitles } from './lib/preview';
-import { ensureFont, ensureFontsLoaded } from './lib/fonts';
-import { COLOR_CHIPS, DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from './lib/presets';
+import { ensureFont, ensureFontsLoaded } from './design-kit/fonts';
+import { COLOR_CHIPS, DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from './design-kit/presets';
 import {
   BUBBLE_COLORS,
   BUBBLE_COLOR_LABEL,
@@ -19,8 +19,8 @@ import {
   BUBBLE_TAIL_LABEL,
   drawBubbleStickers,
   newBubble,
-} from './lib/bubbles';
-import { drawFrames } from './lib/widgets';
+} from './design-kit/bubbles';
+import { drawFrames } from './design-kit/widgets';
 import type { BubbleColorId, BubbleShapeKind, Cue, HookTitle, OverlayState, SubtitleStyle } from './types';
 
 const HOOK_W = 270;

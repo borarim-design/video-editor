@@ -1,6 +1,6 @@
 import { useEditor } from '../../editor/EditorContext';
 import { DEFAULT_ADJUST, LOOKS, adjustIsDefault } from '../../engine/looks';
-import { DEFAULT_OVERLAYS } from '../../lib/presets';
+import { DEFAULT_OVERLAYS } from '../../design-kit/presets';
 import type { BrowserFrameOverlay, PixelFrameOverlay, ProgressBarOverlay } from '../../types';
 import { Label, RangeRow, SheetShell } from './common';
 

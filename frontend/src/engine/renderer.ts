@@ -11,10 +11,10 @@
  */
 import { outputGeometry, type Geometry } from '../lib/layout';
 import { drawSubtitles, drawHook } from '../lib/preview';
-import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS } from '../lib/presets';
-import { drawStickers } from '../lib/stickers';
-import { drawBubbleStickers } from '../lib/bubbles';
-import { drawFrames, drawOverlays } from '../lib/widgets';
+import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS } from '../design-kit/presets';
+import { drawStickers } from '../design-kit/stickers';
+import { drawBubbleStickers } from '../design-kit/bubbles';
+import { drawFrames, drawOverlays } from '../design-kit/widgets';
 import type { Cue, HookTitle, ImageSticker, SubtitleStyle } from '../types';
 import {
   type Animation,

@@ -4,7 +4,7 @@ import { TimelineEditor, layoutSlots } from '../engine/timeline';
 import { blockRange, trimBlock, type BlockKind, type TrimEdge } from '../engine/trim';
 import { formatTime } from '../lib/format';
 import { hookTextPatch, preloadPresetFonts } from '../lib/hook-presets';
-import { HOOK_PRESETS } from '../lib/presets';
+import { HOOK_PRESETS } from '../design-kit/presets';
 
 /** 빠른 툴바에 늘어놓는 캡컷 레시피 — 2026-12-01 보라님 레퍼런스 6종 */
 const CUT_HOOK_CHIPS = HOOK_PRESETS.filter((preset) => preset.id.startsWith('cut-'));
