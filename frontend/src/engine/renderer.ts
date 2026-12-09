@@ -10,7 +10,8 @@
  * 가볍게, 내보내기는 1080px 로 같은 그림을 만든다.
  */
 import { outputGeometry, type Geometry } from '../lib/layout';
-import { drawSubtitles, drawHook } from '../lib/preview';
+import { drawSubtitles } from '../lib/preview';
+import { drawHook } from '../lib/hook-draw';
 import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS } from '../design-kit/presets';
 import { drawStickers } from '../design-kit/stickers';
 import { drawBubbleStickers } from '../design-kit/bubbles';

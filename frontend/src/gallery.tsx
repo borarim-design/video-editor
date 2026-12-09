@@ -7,7 +7,8 @@
  */
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
-import { drawHook, drawSubtitles } from './lib/preview';
+import { drawSubtitles } from './lib/preview';
+import { drawHook } from './lib/hook-draw';
 import { ensureFont, ensureFontsLoaded } from './design-kit/fonts';
 import { COLOR_CHIPS, DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from './design-kit/presets';
 import {
