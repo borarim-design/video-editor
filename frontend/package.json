@@ -10,7 +10,6 @@
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "check:static": "node scripts/check-static.mjs",
-    "parity": "tsc -p tsconfig.parity.json && node -e \"require('fs').writeFileSync('.parity/package.json', JSON.stringify({type:'commonjs'}))\" && node .parity/scripts/parity.js",
     "smoke": "vite build --ssr scripts/smoke.tsx --outDir .smoke --emptyOutDir && node .smoke/smoke.js",
     "check:engine": "vite build --ssr scripts/engine.ts --outDir .engine --emptyOutDir && node .engine/engine.js",
     "test": "npm run typecheck && npm run check:engine && npm run smoke && npm run check:static",

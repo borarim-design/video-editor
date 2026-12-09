@@ -5,7 +5,6 @@ node_modules/
 # 프론트엔드 빌드/검증 산출물
 dist/
 dist-ssr/
-.parity/
 *.tsbuildinfo
 
 # 파이썬
@@ -20,9 +19,7 @@ ENV/
 
 # 테스트·작업 산출물 (영상 파일 포함)
 .pytest-work/
-backend/.pytest-work/
 tests/.artifacts/
-backend/tests/.artifacts/
 tmp/
 .tmp/
 *.local.mp4
@@ -54,3 +51,4 @@ frontend/.smoke/
 frontend/.engine/
 frontend/playwright-report/
 frontend/test-results/
+frontend/e2e/screenshots/
