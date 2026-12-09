@@ -4,30 +4,38 @@ import { drawLayout } from '../render';
 import { layoutFor, prepareAssets } from '../export';
 import { RATIO_H, safeGuide } from '../layout';
 import type { CardLayout } from '../layout';
+import { photoStickersFrom } from '../widgets';
+import { getStickerImage, stickerHitTest, subscribeStickerImageLoaded } from '../../design-kit/stickers';
+
+type DragState =
+  | { kind: 'sticker'; id: string; dx: number; dy: number; w: number; h: number }
+  | { kind: 'photo'; id: string; dx: number; dy: number; w: number; h: number };
 
 /**
  * 미리보기 캔버스.
- * 말풍선 스티커가 있으면 캔버스를 손가락/마우스로 끌어 그 자리에서 옮길 수 있다.
+ * 말풍선 스티커와 사진 스티커(PiP)를 캔버스에서 손가락/마우스로 끌어 그 자리에서 옮길 수 있다.
  * (좌표는 캔버스 논리 픽셀 1080×H 기준 → %로 환산해 상위에 넘긴다)
  */
 export function Preview({
   doc,
   index,
   onStickerMove,
+  onPhotoMove,
 }: {
   doc: Doc;
   index: number;
   onStickerMove?: (id: string, x: number, y: number) => void;
+  onPhotoMove?: (id: string, x: number, y: number) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const layoutRef = useRef<CardLayout | null>(null);
-  const dragRef = useRef<{ id: string; dx: number; dy: number } | null>(null);
+  const drawRef = useRef<() => void>(() => undefined);
+  const dragRef = useRef<DragState | null>(null);
   const [ready, setReady] = useState(false);
   const [active, setActive] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setActive(null);
     // 1) 지금 로드된 폰트로 먼저 그린다 — 폰트 로딩이 느려도 화면은 바로 보인다.
     // 2) 폰트/사진이 준비되면 같은 레이아웃을 한 번 더 그린다.
     const draw = () => {
@@ -44,6 +52,7 @@ export function Preview({
       drawLayout(ctx, lay, 1);
       setReady(true);
     };
+    drawRef.current = draw;
     draw();
     void prepareAssets(doc)
       .then(() => {
@@ -54,6 +63,20 @@ export function Preview({
       cancelled = true;
     };
   }, [doc, index]);
+
+  // 사진은 data URL 로딩이 끝난 뒤에야 그려진다 — 로딩이 끝나는 순간 다시 그려 깜빡임 없이 붙인다.
+  useEffect(
+    () =>
+      subscribeStickerImageLoaded(() => {
+        drawRef.current();
+      }),
+    [],
+  );
+
+  // 장을 바꾸면 선택 표시를 지운다(끄는 도중의 다시 그리기에는 유지).
+  useEffect(() => {
+    setActive(null);
+  }, [index]);
 
   /** 화면 좌표 → 캔버스 논리 좌표 */
   const toCanvas = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -67,22 +90,50 @@ export function Preview({
 
   const handleDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const lay = layoutRef.current;
-    if (!lay || !onStickerMove || !lay.stickers.length) return;
+    if (!lay) return;
     const p = toCanvas(e);
-    // 위에 그려진 스티커부터 (역순) 히트 테스트 — 회전은 대략 bbox로 본다
-    for (let i = lay.stickers.length - 1; i >= 0; i -= 1) {
-      const s = lay.stickers[i];
-      const b = s.bubble;
-      const side = b.tail?.side ?? 'bottom';
-      const tailLen = b.tail ? b.tail.h : 0;
-      const ex = 10 + (b.pad ?? 0) + (side === 'left' || side === 'right' ? tailLen : 0);
-      const ey = 10 + (b.pad ?? 0) + (side === 'top' || side === 'bottom' ? tailLen : 0);
-      if (p.x >= b.x - ex && p.x <= b.x + b.w + ex && p.y >= b.y - ey && p.y <= b.y + b.h + ey) {
-        dragRef.current = { id: s.id, dx: p.x - (b.x + b.w / 2), dy: p.y - (b.y + b.h / 2) };
-        setActive({ x: b.x, y: b.y, w: b.w, h: b.h });
+
+    // 1) 말풍선 스티커부터 (맨 위에 그려진 것부터 역순) 히트 테스트 — 회전은 대략 bbox로 본다
+    if (onStickerMove && lay.stickers.length) {
+      for (let i = lay.stickers.length - 1; i >= 0; i -= 1) {
+        const s = lay.stickers[i];
+        const b = s.bubble;
+        const side = b.tail?.side ?? 'bottom';
+        const tailLen = b.tail ? b.tail.h : 0;
+        const ex = 10 + (b.pad ?? 0) + (side === 'left' || side === 'right' ? tailLen : 0);
+        const ey = 10 + (b.pad ?? 0) + (side === 'top' || side === 'bottom' ? tailLen : 0);
+        if (p.x >= b.x - ex && p.x <= b.x + b.w + ex && p.y >= b.y - ey && p.y <= b.y + b.h + ey) {
+          dragRef.current = { kind: 'sticker', id: s.id, dx: p.x - (b.x + b.w / 2), dy: p.y - (b.y + b.h / 2), w: b.w, h: b.h };
+          setActive({ x: b.x, y: b.y, w: b.w, h: b.h });
+          e.currentTarget.setPointerCapture(e.pointerId);
+          e.preventDefault();
+          return;
+        }
+      }
+    }
+
+    // 2) 카드 위 사진 — 회전까지 고려한 히트 테스트
+    const photos = doc.cards[index]?.photos ?? [];
+    if (onPhotoMove && photos.length) {
+      const hit = stickerHitTest(
+        photoStickersFrom(photos),
+        lay.w,
+        lay.h,
+        p.x,
+        p.y,
+        Number.POSITIVE_INFINITY,
+      );
+      const photo = hit ? photos.find((ph) => ph.id === hit) : null;
+      if (hit && photo) {
+        const cx = (photo.x / 100) * lay.w;
+        const cy = (photo.y / 100) * lay.h;
+        const w = Math.max(12, photo.width * lay.w);
+        const img = getStickerImage(photo.src);
+        const h = img ? w * (img.naturalHeight / Math.max(1, img.naturalWidth)) : w * 0.75;
+        dragRef.current = { kind: 'photo', id: hit, dx: p.x - cx, dy: p.y - cy, w, h };
+        setActive({ x: cx - w / 2, y: cy - h / 2, w, h });
         e.currentTarget.setPointerCapture(e.pointerId);
         e.preventDefault();
-        return;
       }
     }
   };
@@ -90,13 +141,20 @@ export function Preview({
   const handleMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
     const lay = layoutRef.current;
-    if (!drag || !lay || !onStickerMove) return;
+    if (!drag || !lay) return;
     const p = toCanvas(e);
     const cx = p.x - drag.dx;
     const cy = p.y - drag.dy;
     const bx = Math.max(0, Math.min(100, (cx / lay.w) * 100));
     const by = Math.max(0, Math.min(100, (cy / lay.h) * 100));
-    onStickerMove(drag.id, bx, by);
+    if (drag.kind === 'sticker') {
+      if (!onStickerMove) return;
+      onStickerMove(drag.id, bx, by);
+    } else {
+      if (!onPhotoMove) return;
+      onPhotoMove(drag.id, bx, by);
+    }
+    setActive({ x: cx - drag.w / 2, y: cy - drag.h / 2, w: drag.w, h: drag.h });
   };
 
   const handleUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -112,6 +170,8 @@ export function Preview({
 
   const guide = safeGuide(doc.ratio);
   const hasStickers = (doc.cards[index]?.stickers ?? []).length > 0;
+  const hasPhotos = (doc.cards[index]?.photos ?? []).length > 0;
+  const draggable = (hasStickers && !!onStickerMove) || (hasPhotos && !!onPhotoMove);
 
   return (
     <div className="card-frame" data-testid="card-frame">
@@ -120,7 +180,8 @@ export function Preview({
         data-testid="card-preview-canvas"
         data-ready={ready ? 'true' : 'false'}
         data-stickers={hasStickers ? 'true' : 'false'}
-        style={hasStickers ? { cursor: 'grab' } : undefined}
+        data-photos={hasPhotos ? 'true' : 'false'}
+        style={draggable ? { cursor: 'grab' } : undefined}
         onPointerDown={handleDown}
         onPointerMove={handleMove}
         onPointerUp={handleUp}

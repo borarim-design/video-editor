@@ -1,47 +1,26 @@
-import type { Card, CardPhoto, Doc } from '../../types';
+import type { Doc } from '../../types';
 import { RATIOS, RATIO_LABEL, RATIO_H, safeGuide } from '../../layout';
 import { Section, Slider, Toggle, PositionGrid, Segmented } from '../ui';
-import { readImageFile } from '../../images';
 
 export function FramePanel({
   doc,
   updateDoc,
-  card,
-  updateCard,
   onExport,
   onCopy,
   busy,
+  onGoPhoto,
 }: {
   doc: Doc;
   updateDoc: (patch: Partial<Doc>) => void;
-  card: Card;
-  updateCard: (patch: Partial<Card>) => void;
   onExport: (kind: 'current' | 'zip' | 'seq' | 'open') => void;
   onCopy: () => void;
   busy: string | null;
+  /** 카드 위 사진(PiP)을 넣는 ‘말풍선·사진’ 탭으로 보낸다 */
+  onGoPhoto?: () => void;
 }) {
   const guide = safeGuide(doc.ratio);
   const widgets = doc.widgets ?? { viewfinder: false, dateCard: false, placeCard: false };
   const setW = (patch: Partial<typeof widgets>) => updateDoc({ widgets: { ...widgets, ...patch } });
-  const photos = card.photos ?? [];
-  const setPhotos = (next: CardPhoto[]) => updateCard({ photos: next });
-  const addPhoto = async (file: File | null) => {
-    if (!file) return;
-    const src = await readImageFile(file, 1400);
-    const index = photos.length;
-    setPhotos([
-      ...photos,
-      {
-        id: `p_${Math.random().toString(36).slice(2, 8)}`,
-        src,
-        x: 50,
-        y: 46 + (index % 3) * 6,
-        width: 0.28,
-        rotation: index % 2 === 0 ? -3 : 3,
-        frame: 'polaroid',
-      },
-    ]);
-  };
   return (
     <>
       <Section title="비율">
@@ -160,74 +139,17 @@ export function FramePanel({
         />
       </Section>
 
-      <Section title="사진 스티커 (PiP)">
-        <div className="sheet-actions">
-          <label className="btn block" data-testid="photo-sticker-add">
-            📷 사진 추가
-            <input
-              type="file"
-              accept="image/*"
-              data-testid="photo-sticker-input"
-              hidden
-              onChange={(e) => {
-                void addPhoto(e.target.files?.[0] ?? null);
-                e.currentTarget.value = '';
-              }}
-            />
-          </label>
+      <Section
+        title="사진 스티커 (PiP)"
+        action={
+          <button type="button" className="btn small" data-testid="photo-go-panel" onClick={() => onGoPhoto?.()}>
+            💬 말풍선·사진 탭에서
+          </button>
+        }
+      >
+        <div className="hint">
+          카드 위에 얹는 사진은 <b>💬 말풍선·사진</b> 탭의 <b>📷 사진 올리기</b>에 모았어요. 이 탭(📐 비율)은 배경 사진·가이드·워터마크를 맡습니다.
         </div>
-        {photos.length === 0 ? (
-          <div className="hint" style={{ marginTop: 8 }}>
-            폴라로이드 · 점선 테두리로 사진을 카드 위에 붙일 수 있어요.
-          </div>
-        ) : (
-          photos.map((p, i) => (
-            <div key={p.id} className="field" data-testid={`photo-sticker-${i}`} style={{ marginTop: 10 }}>
-              <div className="field-label">
-                <span>사진 {i + 1}</span>
-                <button
-                  type="button"
-                  className="btn ghost sm"
-                  data-testid={`photo-sticker-delete-${i}`}
-                  onClick={() => setPhotos(photos.filter((x) => x.id !== p.id))}
-                >
-                  삭제
-                </button>
-              </div>
-              <img
-                src={p.src}
-                alt=""
-                style={{ width: '100%', maxHeight: 90, objectFit: 'contain', borderRadius: 8, background: '#0f1116' }}
-              />
-              <Segmented<'polaroid' | 'dashed' | 'rounded' | 'none'>
-                value={p.frame}
-                onChange={(v) => setPhotos(photos.map((x) => (x.id === p.id ? { ...x, frame: v } : x)))}
-                options={[
-                  { value: 'polaroid', label: '폴라로이드' },
-                  { value: 'dashed', label: '점선' },
-                  { value: 'rounded', label: '둥근' },
-                  { value: 'none', label: '없음' },
-                ]}
-              />
-              <Slider
-                label="크기"
-                value={Math.round(p.width * 100)}
-                min={12}
-                max={72}
-                suffix="%"
-                onChange={(v) => setPhotos(photos.map((x) => (x.id === p.id ? { ...x, width: v / 100 } : x)))}
-              />
-              <Slider
-                label="기울기"
-                value={p.rotation}
-                min={-24}
-                max={24}
-                suffix="°"
-                onChange={(v) => setPhotos(photos.map((x) => (x.id === p.id ? { ...x, rotation: v } : x)))}
-              />
-            </div>
-          ))
-        )}
       </Section>
 
       <Section title="내보내기">

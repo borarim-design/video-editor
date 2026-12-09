@@ -64,17 +64,20 @@ test('카드뉴스 모드 — 생성·테마·레이아웃·스티커·내보내
   await page.getByTestId('sticker-add').click();
   await expect(page.getByTestId('card-preview-canvas')).toHaveAttribute('data-stickers', 'true');
 
-  // 5) 배경 사진 + 사진 스티커(PiP)
+  // 5) 배경 사진 + 카드 위 사진 스티커(PiP)
   await page.getByTestId('tab-design').click();
   await page.getByTestId('photo-input').setInputFiles(PHOTO);
   await page.waitForTimeout(500);
-  await page.getByTestId('tab-frame').click();
-  await page.getByTestId('photo-sticker-input').setInputFiles(PHOTO);
-  await expect(page.getByTestId('photo-sticker-0')).toBeVisible();
-  await page.waitForTimeout(600);
+  await page.getByTestId('tab-sticker').click();
+  await page.getByTestId('sticker-mode-photo').click();
+  await page.getByTestId('photo-add-input').setInputFiles(PHOTO);
+  await expect(page.getByTestId('photo-item-0')).toBeVisible();
+  await expect(page.getByTestId('card-preview-canvas')).toHaveAttribute('data-photos', 'true');
+  await page.waitForTimeout(700);
   await page.getByTestId('card-frame').screenshot({ path: `e2e/screenshots/cardnews-${testInfo.project.name}-pip.png` });
 
   // 6) 감성 위젯 3종
+  await page.getByTestId('tab-frame').click();
   await page.getByRole('button', { name: /카메라 뷰파인더/ }).click();
   await page.getByRole('button', { name: /날짜 스탬프 카드/ }).click();
   await page.getByRole('button', { name: /여행 장소 카드/ }).click();

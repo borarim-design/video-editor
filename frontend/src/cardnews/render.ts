@@ -294,8 +294,14 @@ export function drawLayout(ctx: Ctx, lay: CardLayout, scale = 1) {
     ctx.fill();
     ctx.restore();
   }
-  // 사진 스티커(PiP) — 배경·장식 위, 글자 아래
-  if (lay.photoStickers?.length) drawStickers(ctx, photoStickersFrom(lay.photoStickers), lay.w, lay.h, { t: 0 });
+  // 사진 스티커(PiP) — 배경·장식 위, 글자 아래.
+  // 카드뉴스는 폭 값을 그대로 쓴다(긴 본문 캡처도 90% 까지 크게 얹을 수 있게 높이 상한을 두지 않음).
+  if (lay.photoStickers?.length) {
+    drawStickers(ctx, photoStickersFrom(lay.photoStickers), lay.w, lay.h, {
+      t: 0,
+      maxHeightRatio: Number.POSITIVE_INFINITY,
+    });
+  }
   for (const s of lay.rects) fillRectShape(ctx, s);
   for (const b of lay.bubbles) drawBubbleShape(ctx, b);
   for (const b of lay.blocks) drawBlock(ctx, b, lay.accent, lay.accentText);

@@ -929,6 +929,55 @@ input[type='range']::-moz-range-thumb {
   max-width: 150px;
 }
 
+/* 카드 위 사진(PiP) 목록 · 미리보기 */
+.photo-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.photo-chip {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #0f1116;
+  overflow: hidden;
+}
+.photo-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photo-chip span {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #000000aa;
+  color: #fff;
+  font-size: 10px;
+  line-height: 15px;
+}
+.photo-chip.active {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 2px var(--lime);
+}
+.photo-preview {
+  display: block;
+  width: 100%;
+  max-height: 170px;
+  object-fit: contain;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #0f1116;
+}
+
 .swatches {
   display: flex;
   gap: 6px;
@@ -1194,12 +1243,12 @@ input[type='range']::-moz-range-thumb {
     gap: 6px;
   }
   .tab {
-    flex-direction: row;
-    gap: 5px;
-    padding: 8px 2px;
-    font-size: 11px;
-    white-space: nowrap;
-    letter-spacing: -0.3px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 1px 5px;
+    font-size: 10px;
+    line-height: 1.12;
+    letter-spacing: -0.4px;
   }
   .tab .tab-ico {
     font-size: 13px;

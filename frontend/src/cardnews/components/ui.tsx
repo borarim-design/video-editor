@@ -47,10 +47,13 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  testId,
 }: {
   options: Array<{ value: T; label: string }>;
   value: T;
   onChange: (v: T) => void;
+  /** 버튼마다 `${testId}-${value}` 로 붙는 테스트 식별자 */
+  testId?: string;
 }) {
   return (
     <div className="seg">
@@ -59,6 +62,7 @@ export function Segmented<T extends string>({
           key={o.value}
           type="button"
           className={o.value === value ? 'active' : ''}
+          data-testid={testId ? `${testId}-${o.value}` : undefined}
           onClick={() => onChange(o.value)}
         >
           {o.label}
@@ -76,6 +80,7 @@ export function Slider({
   step = 1,
   suffix = '',
   onChange,
+  testId,
 }: {
   label: string;
   value: number;
@@ -84,6 +89,7 @@ export function Slider({
   step?: number;
   suffix?: string;
   onChange: (v: number) => void;
+  testId?: string;
 }) {
   return (
     <div className="field">
@@ -100,6 +106,7 @@ export function Slider({
         max={max}
         step={step}
         value={value}
+        data-testid={testId}
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </div>

@@ -246,6 +246,25 @@ export interface CardStyle {
 
 /** 사진 스티커(PiP) 프레임 — 모두비 컷과 같은 4종 */
 export type PhotoStickerFrame = 'polaroid' | 'dashed' | 'rounded' | 'none';
+export const PHOTO_FRAMES: PhotoStickerFrame[] = ['polaroid', 'dashed', 'rounded', 'none'];
+export const PHOTO_FRAME_LABEL: Record<PhotoStickerFrame, string> = {
+  polaroid: '폴라로이드',
+  dashed: '점선',
+  rounded: '둥근',
+  none: '없음',
+};
+export const PHOTO_FRAME_HINT: Record<PhotoStickerFrame, string> = {
+  polaroid: '흰 종이 테두리 + 그림자 (사진 붙인 느낌)',
+  dashed: '점선 테두리 (캡처·설명 이미지)',
+  rounded: '둥근 모서리 + 은은한 그림자 (블로그·인스타 캡처)',
+  none: '테두리 없이 사진만',
+};
+
+/** 사진 크기(캔버스 폭 대비) — 12% ~ 90% */
+export const PHOTO_WIDTH_MIN = 0.12;
+export const PHOTO_WIDTH_MAX = 0.9;
+/** 사진 기울기 한계(도) */
+export const PHOTO_ROTATION_MAX = 24;
 
 /** 카드 위에 얹는 사진 스티커 — 데이터 URL 과 위치(중심 %·폭 비율)만 저장한다. */
 export interface CardPhoto {
@@ -255,7 +274,7 @@ export interface CardPhoto {
   x: number;
   /** 중심 y — 캔버스 높이 대비 % (0~100) */
   y: number;
-  /** 캔버스 폭 대비 크기 (0.12~0.72) */
+  /** 캔버스 폭 대비 크기 (0.12~0.90) */
   width: number;
   rotation: number;
   frame: PhotoStickerFrame;

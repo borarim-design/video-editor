@@ -38,9 +38,12 @@ test('민트 박스 쇼케이스', async ({ page }, testInfo) => {
   await page.waitForTimeout(700);
   await page.getByTestId('card-frame').screenshot({ path: path.join(OUT, `mint-${tag}-body-widget.png`) });
 
-  // 사진 스티커 추가
-  await page.getByTestId('photo-sticker-input').setInputFiles(PHOTO);
-  await expect(page.getByTestId('photo-sticker-0')).toBeVisible();
+  // 사진 스티커 추가 (💬 말풍선·사진 탭 → 📷 사진 올리기)
+  await page.getByTestId('tab-sticker').click();
+  await page.getByTestId('sticker-mode-photo').click();
+  await page.getByTestId('photo-add-input').setInputFiles(PHOTO);
+  await expect(page.getByTestId('photo-item-0')).toBeVisible();
+  await page.getByTestId('photo-frame-polaroid').click();
   await page.waitForTimeout(800);
   await page.getByTestId('card-frame').screenshot({ path: path.join(OUT, `mint-${tag}-body-pip.png`) });
   await page.screenshot({ path: path.join(OUT, `cardnews-${tag}-ui.png`) });

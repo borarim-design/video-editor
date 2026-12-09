@@ -30,8 +30,11 @@ export function preloadImage(src: string): Promise<HTMLImageElement> {
   return task;
 }
 
-/** 업로드한 사진을 1600px 이내로 줄여 data URL 로 만든다 (메모리·저장공간 보호) */
-export function readImageFile(file: File, max = 1600): Promise<string> {
+/**
+ * 업로드한 사진을 max px 이내로 줄여 data URL 로 만든다 (메모리·저장공간 보호).
+ * preferLossless 면 글자가 또렷해야 하는 캡처용으로 PNG 를 먼저 시도한다(용량이 크면 JPEG 로 떨어뜨림).
+ */
+export function readImageFile(file: File, max = 1600, preferLossless = false): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('사진을 읽지 못했습니다'));
@@ -53,6 +56,14 @@ export function readImageFile(file: File, max = 1600): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        if (preferLossless) {
+          const png = canvas.toDataURL('image/png');
+          // 저장공간(localStorage)을 넘기지 않게 1.6MB 글자 수를 넘으면 JPEG 로 간다.
+          if (png.length <= 1_600_000) {
+            resolve(png);
+            return;
+          }
+        }
         resolve(canvas.toDataURL('image/jpeg', 0.9));
       };
       img.src = String(reader.result);

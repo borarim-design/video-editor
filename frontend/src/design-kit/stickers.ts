@@ -11,10 +11,33 @@ import type { ImageSticker, StickerFrame } from '../types';
 const loaded = new Map<string, HTMLImageElement>();
 const pending = new Map<string, Promise<HTMLImageElement>>();
 let loadListener: (() => void) | null = null;
+const subscribers = new Set<() => void>();
 
 /** 이미지 로딩이 끝나면 미리보기를 다시 그리도록 알린다. */
 export function onStickerImageLoaded(fn: (() => void) | null): void {
   loadListener = fn;
+}
+
+/**
+ * 이미지 로딩 완료를 여러 화면이 함께 구독한다(미리보기·썸네일).
+ * 돌려받은 함수를 호출하면 구독이 해제된다.
+ */
+export function subscribeStickerImageLoaded(fn: () => void): () => void {
+  subscribers.add(fn);
+  return () => {
+    subscribers.delete(fn);
+  };
+}
+
+function notifyLoaded(): void {
+  loadListener?.();
+  for (const fn of subscribers) {
+    try {
+      fn();
+    } catch {
+      /* 한 구독자의 오류가 다른 화면을 막지 않게 */
+    }
+  }
 }
 
 function ensureImage(src: string): Promise<HTMLImageElement> {
@@ -28,7 +51,7 @@ function ensureImage(src: string): Promise<HTMLImageElement> {
     img.onload = () => {
       loaded.set(src, img);
       pending.delete(src);
-      loadListener?.();
+      notifyLoaded();
       resolve(img);
     };
     img.onerror = () => {
@@ -51,6 +74,13 @@ export async function preloadStickerImages(stickers: ImageSticker[]): Promise<vo
   );
 }
 
+/** 이미 불러온 스티커 이미지(없으면 null) — 히트 테스트 상자를 계산할 때 쓴다. */
+export function getStickerImage(src: string): HTMLImageElement | null {
+  const img = loaded.get(src);
+  if (img && img.complete && img.naturalWidth > 0) return img;
+  return null;
+}
+
 export function forgetStickerImage(src: string): void {
   loaded.delete(src);
   pending.delete(src);
@@ -66,11 +96,18 @@ export interface StickerBox {
   rotation: number;
 }
 
-export function stickerBox(st: ImageSticker, img: HTMLImageElement, W: number, H: number): StickerBox {
+export function stickerBox(
+  st: ImageSticker,
+  img: HTMLImageElement,
+  W: number,
+  H: number,
+  /** 세로 최대 높이(캔버스 대비). 카드뉴스는 Infinity 로 두어 폭 값을 그대로 쓴다. */
+  maxHeightRatio = 0.82,
+): StickerBox {
   const ratio = img.naturalHeight / Math.max(1, img.naturalWidth);
   let w = Math.max(12, st.width * W);
   let h = w * ratio;
-  const maxH = H * 0.82;
+  const maxH = H * maxHeightRatio;
   if (h > maxH) {
     const k = maxH / h;
     w *= k;
@@ -92,13 +129,14 @@ export function stickerHitTest(
   H: number,
   px: number,
   py: number,
+  maxHeightRatio = 0.82,
 ): string | null {
   for (let i = stickers.length - 1; i >= 0; i -= 1) {
     const st = stickers[i];
     if (!st.enabled) continue;
     const img = loaded.get(st.src);
     if (!img) continue;
-    const box = stickerBox(st, img, W, H);
+    const box = stickerBox(st, img, W, H, maxHeightRatio);
     const pad = framePad(st.frame, box.w) + Math.max(4, box.w * 0.02);
     const dx = px - box.cx;
     const dy = py - box.cy;
@@ -119,6 +157,8 @@ export interface StickerDrawOptions {
   t: number;
   /** 미리보기에서 선택된 스티커 강조 */
   selectedId?: string | null;
+  /** 세로 최대 높이(캔버스 대비). 카드뉴스는 Infinity. */
+  maxHeightRatio?: number;
 }
 
 export function drawStickers(
@@ -138,8 +178,9 @@ export function drawStickers(
       void ensureImage(st.src);
       continue;
     }
-    drawOne(ctx, st, img, W, H);
-    if (opts.selectedId === st.id) drawSelection(ctx, st, img, W, H);
+    const maxH = opts.maxHeightRatio ?? 0.82;
+    drawOne(ctx, st, img, W, H, maxH);
+    if (opts.selectedId === st.id) drawSelection(ctx, st, img, W, H, maxH);
   }
 }
 
@@ -149,8 +190,9 @@ function drawOne(
   img: HTMLImageElement,
   W: number,
   H: number,
+  maxHeightRatio: number,
 ): void {
-  const box = stickerBox(st, img, W, H);
+  const box = stickerBox(st, img, W, H, maxHeightRatio);
   const { w, h } = box;
   const pad = framePad(st.frame, w);
 
@@ -217,8 +259,9 @@ function drawSelection(
   img: HTMLImageElement,
   W: number,
   H: number,
+  maxHeightRatio: number,
 ): void {
-  const box = stickerBox(st, img, W, H);
+  const box = stickerBox(st, img, W, H, maxHeightRatio);
   const pad = framePad(st.frame, box.w) + Math.max(6, box.w * 0.03);
   ctx.save();
   ctx.translate(box.cx, box.cy);

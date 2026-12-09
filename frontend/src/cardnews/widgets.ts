@@ -8,6 +8,7 @@
 import { DEFAULT_OVERLAYS } from '../design-kit/presets';
 import type { ImageSticker, OverlayState } from '../types';
 import type { Card, CardPhoto, CardWidgets } from './types';
+import { PHOTO_ROTATION_MAX, PHOTO_WIDTH_MAX, PHOTO_WIDTH_MIN } from './types';
 
 const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTH = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -66,8 +67,8 @@ export function photoStickersFrom(photos: CardPhoto[]): ImageSticker[] {
     src: p.src,
     x: Math.max(0, Math.min(1, p.x / 100)),
     y: Math.max(0, Math.min(1, p.y / 100)),
-    width: Math.max(0.12, Math.min(0.72, p.width)),
-    rotation: p.rotation ?? 0,
+    width: Math.max(PHOTO_WIDTH_MIN, Math.min(PHOTO_WIDTH_MAX, p.width)),
+    rotation: Math.max(-PHOTO_ROTATION_MAX, Math.min(PHOTO_ROTATION_MAX, p.rotation ?? 0)),
     frame: p.frame ?? 'polaroid',
     frameColor: '#FFFFFF',
     opacity: 1,

@@ -32,7 +32,7 @@ const TABS: Array<{ id: Tab; ico: string; label: string }> = [
   { id: 'auto', ico: '✨', label: '자동생성' },
   { id: 'design', ico: '🎨', label: '테마' },
   { id: 'text', ico: '✍️', label: '글·강조' },
-  { id: 'sticker', ico: '💬', label: '말풍선' },
+  { id: 'sticker', ico: '💬', label: '말풍선·사진' },
   { id: 'frame', ico: '📐', label: '비율' },
 ];
 
@@ -42,10 +42,12 @@ export default function App() {
   const [doc, setDoc] = useState<Doc>(() => loadDoc() ?? defaultDoc());
   const [currentId, setCurrentId] = useState<string>(() => doc.cards[0].id);
   const [tab, setTab] = useState<Tab>('auto');
+  const [stickerMode, setStickerMode] = useState<'bubble' | 'photo'>('bubble');
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const storageWarned = useRef(false);
 
   const index = Math.max(
     0,
@@ -65,9 +67,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const t = window.setTimeout(() => saveDoc(doc), 400);
+    const t = window.setTimeout(() => {
+      if (saveDoc(doc)) {
+        storageWarned.current = false;
+        return;
+      }
+      // 사진을 많이·크게 얹으면 브라우저 저장 공간을 넘길 수 있다 — 모르고 날리지 않게 한 번 알린다.
+      if (!storageWarned.current) {
+        storageWarned.current = true;
+        notify('사진이 커서 자동저장 공간이 부족해요 — 큰 사진은 줄여서 올리거나 PNG 로 먼저 저장해 주세요', 6000);
+      }
+    }, 400);
     return () => window.clearTimeout(t);
-  }, [doc]);
+  }, [doc, notify]);
 
   const updateDoc = useCallback((patch: Partial<Doc>) => setDoc((d) => ({ ...d, ...patch })), []);
 
@@ -97,6 +109,25 @@ export default function App() {
                 ...c,
                 stickers: (c.stickers ?? []).map((s) =>
                   s.id === id ? { ...s, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : s,
+                ),
+              }
+            : c,
+        ),
+      })),
+    [card.id],
+  );
+
+  /** 미리보기에서 사진 스티커를 끌어 옮길 때 — %(중심) 좌표로 받는다 */
+  const onPhotoMove = useCallback(
+    (id: string, x: number, y: number) =>
+      setDoc((d) => ({
+        ...d,
+        cards: d.cards.map((c) =>
+          c.id === card.id
+            ? {
+                ...c,
+                photos: (c.photos ?? []).map((p) =>
+                  p.id === id ? { ...p, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : p,
                 ),
               }
             : c,
@@ -179,6 +210,7 @@ export default function App() {
             id: uid(),
             style: { ...src.style, photo: src.style.photo },
             stickers: (src.stickers ?? []).map((s) => ({ ...s, id: `s_${Math.random().toString(36).slice(2, 8)}` })),
+            photos: (src.photos ?? []).map((p) => ({ ...p, id: `p_${Math.random().toString(36).slice(2, 8)}` })),
           };
           const cards = d.cards.slice();
           cards.splice(i + 1, 0, copy);
@@ -314,7 +346,7 @@ export default function App() {
         <main className="stage-area">
           <div className="stagewrap">
             <div className="stage">
-              <Preview doc={doc} index={index} onStickerMove={onStickerMove} />
+              <Preview doc={doc} index={index} onStickerMove={onStickerMove} onPhotoMove={onPhotoMove} />
             </div>
             <div className="stage-meta">
               <span data-testid="stage-meta">
@@ -376,17 +408,26 @@ export default function App() {
               />
             )}
             {tab === 'sticker' && (
-              <StickerPanel card={card} style={card.style} updateCard={updateCard} notify={notify} />
+              <StickerPanel
+                card={card}
+                style={card.style}
+                updateCard={updateCard}
+                notify={notify}
+                mode={stickerMode}
+                onModeChange={setStickerMode}
+              />
             )}
             {tab === 'frame' && (
               <FramePanel
                 doc={doc}
                 updateDoc={updateDoc}
-                card={card}
-                updateCard={updateCard}
                 onExport={runExport}
                 onCopy={onCopyImage}
                 busy={busy}
+                onGoPhoto={() => {
+                  setStickerMode('photo');
+                  setTab('sticker');
+                }}
               />
             )}
           </div>

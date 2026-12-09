@@ -71,11 +71,13 @@ export function loadDoc(): Doc | null {
   }
 }
 
-export function saveDoc(doc: Doc): void {
+export function saveDoc(doc: Doc): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
+    return true;
   } catch {
-    // 사진 data URL 이 커서 저장 공간을 넘기면 조용히 건너뛴다
+    // 사진 data URL 이 커서 저장 공간을 넘기면 조용히 건너뛴다(호출한 쪽이 안내한다)
+    return false;
   }
 }
 
