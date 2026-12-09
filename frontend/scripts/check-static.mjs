@@ -2,7 +2,7 @@
  * 정적 빌드 산출물 검사 — GitHub Pages 에 그대로 올릴 수 있는지 확인한다.
  *
  *   1) dist/index.html 의 자산 경로가 base(`/video-editor/`) 로 시작하는지
- *   2) 폰트 21개 파일(14종)이 dist/fonts 에 복사됐는지
+ *   2) `src/design-kit/font-catalog.ts` 에 선언된 모든 폰트 파일이 dist/fonts 에 존재하는지
  *   3) JS 번들이 같은 base 로 폰트를 찾는지 (서버 API 호출이 없는지)
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -34,26 +34,16 @@ else ok(`index.html 자산 ${assetRefs.length}개 모두 base 경로 사용`);
 if (!new RegExp(`(?:src|href)="${base}assets/`).test(html)) fail('번들 자산 경로가 base 아래에 없습니다');
 if (!html.includes(`${base}favicon.svg`)) fail('favicon 경로가 base 아래에 없습니다');
 
-// 2) 폰트
-const fontDirs = [join(dist, 'fonts')];
-const fonts = existsSync(fontDirs[0]) ? readdirSync(fontDirs[0]) : [];
-const ttf = fonts.filter((f) => f.toLowerCase().endsWith('.ttf'));
-if (ttf.length !== 20) fail(`dist/fonts 의 ttf 가 ${ttf.length}개입니다(기대 20개)`);
-else ok(`dist/fonts ttf 20개 + LICENSE.md (총 ${fonts.length}개 파일)`);
+// 2) 폰트 — font-catalog.ts 를 단일 원본으로 삼아 모든 선언 파일(.ttf/.woff/.woff2) 확인
+const catalogSrc = readFileSync(join(root, 'src/design-kit/font-catalog.ts'), 'utf8');
+const declaredFonts = [...new Set([...catalogSrc.matchAll(/'([a-z0-9-]+\.(?:ttf|woff2?))'/gi)].map((m) => m[1]))];
+if (!declaredFonts.length) fail('font-catalog.ts 에서 폰트 파일 목록을 읽지 못했습니다');
 
-const familyManifest = [
-  'pretendard-regular.ttf', 'pretendard-bold.ttf', 'pretendard-extrabold.ttf',
-  'gmarket-medium.ttf', 'gmarket-bold.ttf',
-  'blackhan-regular.ttf', 'notosans-regular.ttf', 'notosans-bold.ttf',
-  'nanummyeongjo-regular.ttf', 'nanummyeongjo-bold.ttf',
-  'maruburi-regular.ttf', 'nanumpen-regular.ttf',
-  'gaegu-regular.ttf', 'gaegu-bold.ttf',
-  'cafe24surround-regular.ttf', 'paperlogy-extra.ttf', 'dohyeon-regular.ttf',
-  'bagel-regular.ttf', 'jua-regular.ttf', 'galmuri11-regular.ttf',
-];
-const missingFonts = familyManifest.filter((f) => !fonts.includes(f));
+const fontsDir = join(dist, 'fonts');
+const fonts = existsSync(fontsDir) ? readdirSync(fontsDir) : [];
+const missingFonts = declaredFonts.filter((f) => !fonts.includes(f));
 if (missingFonts.length) fail(`누락된 폰트 파일: ${missingFonts.join(', ')}`);
-else ok('카탈로그 폰트 14종(20파일) 모두 존재');
+else ok(`카탈로그 폰트 ${declaredFonts.length}개 파일 모두 존재 (dist/fonts 총 ${fonts.length}개)`);
 
 // 3) JS 번들
 const assetDir = join(dist, 'assets');

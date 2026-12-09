@@ -17,7 +17,7 @@
 구현 상세는 [`docs/MODOOVI_CUT_SPEC.md`](docs/MODOOVI_CUT_SPEC.md).
 
 - 라이브: <https://borarim-design.github.io/video-editor/>
-- 저장소: `borarim-design/video-editor` (Pages = `gh-pages` 브랜치)
+- 저장소: `borarim-design/video-editor` (GitHub Actions 자동 배포)
 
 2026-11-29, [jub0t/Concat](https://github.com/jub0t/Concat)("The open-source CapCut
 alternative")의 설계를 참고해 **엔진부터 다시 만들었다.** 이전 버전이 아이폰에서
@@ -109,14 +109,15 @@ alternative")의 설계를 참고해 **엔진부터 다시 만들었다.** 이�
 
 ```
 frontend/src/
+  design-kit/    단일 디자인 루트 (폰트 25종 · 말풍선 · 프리셋 · 위젯 · 사진 스티커 · 색/텍스트)
+  cardnews/      인스타 카드뉴스 모드 (`React.lazy` 코드 스플리팅, `.cn-scope` CSS 격리)
   engine/        rational · timeline · ease · mask · looks · media · renderer · exporter
   editor/        EditorContext (프로젝트 상태 · 되돌리기 · 재생 시계 · 오디오 프리뷰)
-  components/    TopBar · PreviewStage · TimelinePanel · ToolDock
-  components/sheets/  Media · Text · Mask · Look/Transition · Clip · Export
+  components/    TopBar · ModeBar · PreviewStage · TimelinePanel · ToolDock
+  components/sheets/  Media · Text · Mask · Look/Transition · Clip · Export · BubbleEditor
   components/modoovi/ PresetPanel · DraftPanel · CandidatesPanel · InspectorPanel · ProjectPanel
                       · ModooviSheet · FrameThumb        (모두비 컷 전용 화면)
-  lib/           폰트 카탈로그 · 레이아웃 계산 · 스티커 · 위젯 +
-                 style-presets · draft · candidates · project-store · locks · analysis-cache
+  lib/           레이아웃 · 미리보기/후킹 렌더러 · 스타일 프리셋 · 초안 · 스냅샷 · 잠금
 ```
 
 ## 개발 · 테스트
@@ -127,9 +128,10 @@ npm install
 npm run dev            # http://localhost:5173/video-editor/
 
 npm run typecheck      # tsc -b
-npm run check:engine   # 엔진 회귀 테스트 32개 (시간·키프레임·마스크·타임라인·트림 + 로컬 분석·초안·스냅샷)
+npm run check:engine   # 엔진 회귀 테스트 41개 (시간·키프레임·마스크·타임라인·트림 + 로컬 분석·초안·스냅샷)
 npm run smoke          # SSR 스모크(초기 화면 구조)
-npm run check:static    # dist 가 GitHub Pages 에 그대로 올라갈 수 있는지
+npm run check:static   # dist 가 GitHub Pages 에 그대로 올라갈 수 있는지
+npm run test           # typecheck + check:engine + smoke + build + check:static
 npm run build
 
 # 실제 브라우저 E2E (데스크톱 + 모바일 390×844)
@@ -153,18 +155,13 @@ E2E 는 샘플 영상 2개를 올려 **재생 · 스크럽 · 분할 · 자막+�
 
 ## 배포
 
-```bash
-bash deploy-gh-pages.sh
-```
-
-`main` 소스를 빌드해 산출물만 `gh-pages` 브랜치로 밀어 넣는다(Actions 권한이 없어
-브랜치 직접 푸시). 저장소 Settings → Pages → Source = `gh-pages` / (root).
+`main` 브랜치에 푸시하면 `.github/workflows/deploy.yml` 이 타입체크·엔진 테스트·SSR 스모크·정적 빌드 검사를 모두 통과한 뒤 GitHub Pages 로 자동 배포합니다. (저장소 Settings → Pages → Source = `GitHub Actions`)
 
 ## 참고
 
-- 이 앱은 모든 처리를 브라우저에서 한다. 업로드한 영상은 기기 밖으로 나가지 않는다.
+- 이 앱은 모든 처리를 브라우저에서 한다. 업로드한 영상·사진은 기기 밖으로 나가지 않는다.
 - 음성 받아쓰기·얼굴 자동 추적·서버 렌더는 정적 버전에 없다(메모 기반 자막·수동 자막·
   수동 키프레임 모자이크로 대체). 장면 역할은 프레임 통계 휴리스틱이며 영상 내용을 인식하지
-  않는다. `backend/` 는 그 기능을 다시 붙일 때를 위해 남겨 둔 FastAPI·FFmpeg 코드다.
+  않는다.
 - 정적 웹의 한계(폴더 상시 감시 불가 등)와 다음 단계는
   [`docs/MODOOVI_CUT_SPEC.md`](docs/MODOOVI_CUT_SPEC.md) 11~12장에 정리했다.
