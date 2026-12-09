@@ -56,19 +56,30 @@ function loadFamily(family: FontFamily, onlyWeight?: string): Promise<void> {
     const jobs: Promise<unknown>[] = [];
     Object.entries(family.files).forEach(([weight, url]) => {
       if (onlyWeight && weight !== onlyWeight) return;
-      const face = new FontFace(fontFamilyName(family.id, weight), `url(${url})`, {
-        weight: '400',
-        style: 'normal',
-        display: 'swap',
-      });
-      jobs.push(
-        face
-          .load()
-          .then((loaded) => {
-            document.fonts.add(loaded);
-          })
-          .catch(() => undefined),
-      );
+      // 캔버스는 굵기마다 다른 패밀리 이름(VE_*)을 쓰고,
+      // 화면(CSS)은 실제 패밀리 이름을 쓴다 — 같은 파일을 두 이름으로 등록한다.
+      const faces = [
+        new FontFace(fontFamilyName(family.id, weight), `url(${url})`, {
+          weight: '400',
+          style: 'normal',
+          display: 'swap',
+        }),
+        new FontFace(family.family, `url(${url})`, {
+          weight: String(weightNumber(weight)),
+          style: 'normal',
+          display: 'swap',
+        }),
+      ];
+      for (const face of faces) {
+        jobs.push(
+          face
+            .load()
+            .then((loaded) => {
+              document.fonts.add(loaded);
+            })
+            .catch(() => undefined),
+        );
+      }
     });
     await Promise.all(jobs);
   })();

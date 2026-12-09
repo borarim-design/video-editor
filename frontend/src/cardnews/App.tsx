@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ensureFontsLoaded } from '../design-kit/fonts';
 import type { Card, CardLayoutPreset, CardStyle, Doc } from './types';
 import { applyTheme, defaultDoc, emptyCard, loadDoc, moveCard, saveDoc, uid } from './doc';
 import { getTheme, styleFromTheme } from './themes';
@@ -55,6 +56,11 @@ export default function App() {
     setToast(msg);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), ms);
+  }, []);
+
+  useEffect(() => {
+    // 화면(CSS)도 같은 폰트를 쓰도록 핵심 폰트를 한 번 올린다.
+    void ensureFontsLoaded();
   }, []);
 
   useEffect(() => {
