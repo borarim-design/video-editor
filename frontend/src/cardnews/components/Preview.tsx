@@ -27,15 +27,10 @@ export function Preview({
 
   useEffect(() => {
     let cancelled = false;
-    setReady(false);
     setActive(null);
-    (async () => {
-      try {
-        await prepareAssets(doc);
-      } catch {
-        /* ignore */
-      }
-      if (cancelled) return;
+    // 1) 지금 로드된 폰트로 먼저 그린다 — 폰트 로딩이 느려도 화면은 바로 보인다.
+    // 2) 폰트/사진이 준비되면 같은 레이아웃을 한 번 더 그린다.
+    const draw = () => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const lay = layoutFor(doc, index);
@@ -48,7 +43,13 @@ export function Preview({
       if (!ctx) return;
       drawLayout(ctx, lay, 1);
       setReady(true);
-    })();
+    };
+    draw();
+    void prepareAssets(doc)
+      .then(() => {
+        if (!cancelled) draw();
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };

@@ -8,7 +8,16 @@ import { preloadStickerImages } from '../design-kit/stickers';
 import { photoStickersFrom } from './widgets';
 
 /** 화면에 쓰이는 모든 폰트/사진을 실제로 그리기 전에 로드한다. */
+/**
+ * 화면에 쓰이는 폰트/사진을 미리 올린다.
+ * 폰트 파일이 느리거나 저장본에 깨진 사진 URL 이 있어도 화면이 멈추지 않도록
+ * 3.5초에서 기다림을 끊는다(그 뒤에도 로딩은 계속되고, 다음 다시 그리기에서 반영된다).
+ */
 export async function prepareAssets(doc: Doc): Promise<void> {
+  await Promise.race([prepareAssetsInner(doc), new Promise<void>((resolve) => setTimeout(resolve, 3500))]);
+}
+
+async function prepareAssetsInner(doc: Doc): Promise<void> {
   const pairs: Array<{ family: string; weight: number }> = [];
   for (const c of doc.cards) {
     pairs.push({ family: c.style.titleFont, weight: c.style.titleWeight });

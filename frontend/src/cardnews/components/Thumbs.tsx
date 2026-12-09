@@ -10,13 +10,7 @@ function ThumbCanvas({ doc, index, scale }: { doc: Doc; index: number; scale: nu
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        await prepareAssets(doc);
-      } catch {
-        /* ignore */
-      }
-      if (cancelled) return;
+    const draw = () => {
       const canvas = ref.current;
       if (!canvas) return;
       const l = layoutFor(doc, index);
@@ -27,7 +21,13 @@ function ThumbCanvas({ doc, index, scale }: { doc: Doc; index: number; scale: nu
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       drawLayout(ctx, l, scale);
-    })();
+    };
+    draw();
+    void prepareAssets(doc)
+      .then(() => {
+        if (!cancelled) draw();
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
