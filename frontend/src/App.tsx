@@ -12,6 +12,9 @@ import CardnewsMode from './cardnews/App';
  */
 export default function App() {
   const [mode, setMode] = useState<AppMode>(() => readMode());
+  // 카드뉴스는 처음 열 때 마운트한다. 영상만 쓰는 동안 카드뉴스 폰트(수십 MB)를
+  // 미리 받지 않고, 한 번 열면 계속 살려 두어 작업이 사라지지 않는다.
+  const [cardnewsReady, setCardnewsReady] = useState(() => mode === 'cardnews');
   // 카드뉴스는 캔버스 측정을 쓰므로 브라우저에서만 마운트한다(SSR 스모크 테스트 대비).
   const [mounted, setMounted] = useState(false);
 
@@ -22,6 +25,7 @@ export default function App() {
   useEffect(() => {
     writeMode(mode);
     document.documentElement.dataset.mode = mode;
+    if (mode === 'cardnews') setCardnewsReady(true);
   }, [mode]);
 
   return (
@@ -39,7 +43,7 @@ export default function App() {
         data-testid="cardnews-mode"
         style={{ display: mode === 'cardnews' ? undefined : 'none' }}
       >
-        {mounted ? <CardnewsMode /> : null}
+        {mounted && cardnewsReady ? <CardnewsMode /> : null}
       </div>
     </div>
   );
