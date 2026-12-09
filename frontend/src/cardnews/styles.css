@@ -629,17 +629,18 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 0 0 1px var(--lime) inset;
 }
 .theme-swatch {
-  height: 34px;
+  min-height: 34px;
   border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
   font-size: 12px;
-  line-height: 1;
+  line-height: 1.15;
   letter-spacing: -0.4px;
-  overflow: hidden;
-  padding: 0 4px;
+  overflow: visible;
+  padding: 7px 4px;
+  box-sizing: border-box;
 }
 .theme-name {
   font-size: 12px;
