@@ -1,4 +1,12 @@
-# 모두비 컷 (video-editor)
+# 모두비 스튜디오 (video-editor)
+
+영상 편집 **모두비 컷**과 인스타 **카드뉴스**가 한 앱·한 레포·한 디자인 루트를 쓴다
+(2026-12-09 통합). 상단 모드 바에서 전환하며 URL 은 하나다.
+
+- 영상: <https://borarim-design.github.io/video-editor/?v=6>
+- 카드뉴스: <https://borarim-design.github.io/video-editor/?mode=cardnews>
+- 공통 디자인 루트: `frontend/src/design-kit/` — 폰트 25종 · 말풍선 6×9×9 · 타이틀/자막
+  프리셋 · 감성 위젯 · 사진 스티커(PiP) · 민트 박스 템플릿
 
 캡컷(CapCut) 스타일의 **모바일 우선 웹 영상 편집기**. 서버 없이 브라우저 안에서만
 돌고, GitHub Pages 에 정적으로 올라간다.

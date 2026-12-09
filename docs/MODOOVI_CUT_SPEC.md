@@ -322,3 +322,76 @@ frontend/src/
                                  · ProjectPanel · ModooviSheet · FrameThumb
 docs/MODOOVI_CUT_SPEC.md         이 문서
 ```
+
+---
+
+## 14. 통합: 모두비 스튜디오 — 영상 + 카드뉴스 (2026-12-09)
+
+보라님 지시("카드 뉴스랑 모두비 컷이랑 디자인 셋을 하나로 합치자", "애초에 루트를 하나로
+쓰면 되잖아")에 따라 **한 레포·한 앱·한 디자인 루트·한 URL**로 합쳤다.
+
+- 라이브: <https://borarim-design.github.io/video-editor/?v=6> (기본 = 영상 모드)
+- 카드뉴스 모드: 같은 URL + `?mode=cardnews` (상단 모드 바에서 전환, 선택은 localStorage 에 남는다)
+
+### 14.1 앱 셸
+
+```
+frontend/src/
+  App.tsx                 모드 셸 — ModeBar + 두 모드를 동시에 마운트하고 display 만 바꾼다
+  VideoMode.tsx           기존 모두비 컷 화면(그대로)
+  components/ModeBar.tsx  [🎬 모두비 컷] ↔ [🎨 카드뉴스] · 높이 --mode-bar-h(34px)
+  cardnews/               카드뉴스 스튜디오를 이 앱 안으로 옮긴 모드
+```
+
+- 두 모드를 **동시에 마운트**해 둔다. 영상 작업 중 카드뉴스를 잠깐 보고 돌아와도
+  편집 중이던 컷·타임라인이 사라지지 않는다(영상 프로젝트는 자동 저장되지 않으므로 중요).
+- 카드뉴스 CSS 1,197줄은 전역 선택자(`body`, `:root`, `.app` …)를 쓰므로, PostCSS
+  플러그인(`postcss.config.js` `cardnewsScope`)이 `src/cardnews/styles.css` 의 모든
+  선택자에만 `.cn-scope` 를 붙인다. 두 모드가 서로의 스타일을 건드리지 않는다.
+- 카드뉴스는 캔버스 측정을 쓰므로 브라우저에서만 마운트한다(SSR 스모크 테스트 보호).
+
+### 14.2 단일 디자인 루트 `src/design-kit/`
+
+| 파일 | 내용 |
+| --- | --- |
+| `fonts.ts` · `font-catalog.ts` | 폰트 **25종** 카탈로그(카드뉴스 24 + Noto Sans KR) · id↔패밀리 이름 변환 · 굵기 해석 · lazy FontFace 로더 |
+| `bubbles.ts` | 말풍선 **6모양 × 9색 × 9방향 꼬리** · metrics · 단일 Path 그리기 · 스티커 배치/그리기 |
+| `presets.ts` | 타이틀·자막 프리셋 전체(훅 23종 · 본문 자막 13종) + 카드뉴스 자막 프리셋 9종(`bubble`·`hollow-3d`·`glow-soft` 포함) + 위젯 기본값 |
+| `widgets.ts` | 카메라 뷰파인더 · 날짜 스탬프 · 여행 장소 카드 · 브라우저/픽셀 프레임 · 진행 바 |
+| `stickers.ts` | 사진 스티커(PiP) — 폴라로이드 / 점선 흰 테두리 / 둥근 모서리 / 없음 |
+| `colors.ts` | 색 파싱·믹스·밝기 + 디자인 토큰(민트 `#00F5D4`, 잉크 `#111111`, 종이 `#FFFFFF`) |
+| `text.ts` | 줄바꿈·말줄임·roundRect·시드 |
+
+- 기존 `src/lib/*` 는 같은 이름으로 **다시 내보내기만** 한다(`lib/bubbles.ts` 등). import
+  경로가 그대로라 기존 코드·테스트가 깨지지 않는다.
+- 카드뉴스 `layout.ts`·`render.ts` 는 말풍선 팔레트·metrics·패스를 design-kit 에서 받아 쓴다.
+  (복붙으로 두 벌 있던 말풍선 그리기 코드를 한 벌로 합쳤다.)
+
+### 14.3 크리에이터 민트 박스
+
+2026-12-09 보라님이 보낸 레퍼런스 2장을 그대로 옮겼다.
+
+- `attachments/2026-12-09/A1F94C56…jpg` → 테마 `mint` + 레이아웃 `mint` 표지 모드:
+  가운데 형광 민트(Pretendard 800) 빅타이틀, 위/아래 **흰 직각 박스 + 얇은 검정 테두리** 라벨
+  (본문 첫 줄 = 위 라벨, 마지막 줄 = 아래 라벨)
+- `IMG_2453…jpg` → `mint` 본문 모드: **민트 정사각 번호 칸(`01`) + 흰 제목 칸** 헤더가 검정
+  테두리로 맞붙고, 아래 본문·사진 영역, 하단 **민트 진행 바**(장 진행률). 본문 장에서만 그린다.
+- 영상 모드에도 같은 레퍼런스를 `cut-mint`(빅타이틀) · `cut-mint-number`(번호 헤더) 프리셋과
+  `mintHeader`·`footTag`·진행 바 오버레이로 넣었다(`lib/presets.ts`, `types.ts`).
+
+### 14.4 카드뉴스 모드에 더한 것
+
+- 테마 7종(기존 6 + 민트), 레이아웃 9종(기존 8 + 민트) — 자동 추천은 기존 8종만 쓴다.
+- **감성 위젯 3종** 토글(`Doc.widgets`)과 **사진 스티커(PiP)** 업로드(`Card.photos`).
+  둘 다 `design-kit` 의 그리기 함수를 그대로 쓴다 → 미리보기와 PNG 가 같은 픽셀.
+- 저장 포맷: 새 필드는 모두 optional(`widgets?`, `photos?`, `layout: 'mint'`)이라 옛 저장본도
+  그대로 열린다.
+
+### 14.5 검증 (2026-12-09)
+
+- `npm test` — 타입체크 · 엔진 41 · SSR 스모크 · 정적 검사 통과
+- `npx playwright test` — 데스크톱(1280×900)·모바일(390×844) **25 통과 / 3 스킵**
+  (`unified` 모드 전환, `cardnews` 생성·테마 7·레이아웃 9·스티커·PNG·클립보드 image/png,
+  `mint` 표지·본문·진행 바, `style-decor` 말풍선·빈속·글로우·프레임, 기존 영상 회귀 5종)
+  — 콘솔 에러 0건
+- 화면: `downloads/모두비-스튜디오-통합/` 17장

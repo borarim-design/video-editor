@@ -4,6 +4,19 @@ import { FONT_CATALOG } from './font-catalog';
 /** 로드된 폰트 패밀리 목록(전역) */
 export const FONT_REGISTRY: FontFamily[] = [];
 
+export interface FontDef {
+  id: string;
+  name: string;
+  family: string;
+  category: string;
+  description: string;
+  sample: string;
+  defaultWeight: string;
+  weights: string[];
+  files: Record<string, string>;
+}
+
+/** 폰트 id 또는 패밀리 이름 → 카탈로그 항목 (FontDef 와 같은 모양) */
 export function resolveWeight(familyId: string, weight: string): string {
   const family = FONT_REGISTRY.find((f) => f.id === familyId) ?? FONT_CATALOG.find((f) => f.id === familyId);
   if (!family) return 'regular';

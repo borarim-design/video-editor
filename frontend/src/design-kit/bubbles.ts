@@ -210,7 +210,7 @@ interface BubbleFrameShape {
   tail: boolean;
 }
 
-interface TailRect {
+export interface TailRect {
   x: number;
   w: number;
   h: number;
@@ -222,7 +222,7 @@ function clampNum(v: number, lo: number, hi: number): number {
 }
 
 /** 꼬리 방향 → 몸통 기준 꼬리 사각형 */
-function stickerTail(tail: BubbleTailId, m: BubbleMetrics, bw: number, bh: number): TailRect | undefined {
+export function stickerTail(tail: BubbleTailId, m: BubbleMetrics, bw: number, bh: number): TailRect | undefined {
   if (!tail || tail === 'none') return undefined;
   const len = m.tailLen;
   const base = m.tailBase;
@@ -535,7 +535,7 @@ function burstPath(f: BubbleFrameShape): Path2D {
 }
 
 /** 말풍선 몸통 하나를 그린다 — 바탕 → (모양별) 테두리 → 그림자 */
-function drawBubbleShape(
+export function drawBubbleShape(
   ctx: Ctx,
   s: { x: number; y: number; w: number; h: number; r: number; fill: string; stroke: string; lw: number; variant: BubbleShapeKind; seed: number; tail?: TailRect },
 ): void {

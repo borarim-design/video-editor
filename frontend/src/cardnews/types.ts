@@ -1,0 +1,329 @@
+export type Role = 'cover' | 'body' | 'ending';
+export type Align = 'left' | 'center' | 'right';
+export type Ratio = '4:5' | '1:1' | '9:16';
+export type BgType = 'solid' | 'gradient' | 'photo';
+
+/**
+ * 한 장의 글 배치 방식(레이아웃 프리셋).
+ * (raster 결과물인 `CardLayout` 은 `src/layout.ts` 에 있고, 이쪽은 사용자가 고르는 값이다.)
+ */
+export type CardLayoutPreset =
+  | 'classic'
+  | 'magazine'
+  | 'badge-list'
+  | 'quote'
+  | 'split'
+  | 'big-cover'
+  | 'top-hero'
+  | 'diagonal'
+  /** 크리에이터 민트 박스 — 표지 민트 빅타이틀 / 본문 번호 헤더 + 진행 바 */
+  | 'mint';
+export const CARD_LAYOUTS: CardLayoutPreset[] = [
+  'classic',
+  'magazine',
+  'badge-list',
+  'quote',
+  'split',
+  'big-cover',
+  'top-hero',
+  'diagonal',
+  'mint',
+];
+export const DEFAULT_LAYOUT: CardLayoutPreset = 'classic';
+
+/**
+ * 제목 위에 얹는 캡컷 자막식 서브 태그 장식.
+ * - `none`: 그리지 않음 (기본값 · 옛 저장본과 호환)
+ * - `tilted-hl`: 형광펜 박스를 -4° 기울여 찍은 네온 태그
+ * - `pill-white`: 흰색 라운드 캡슐 라벨 (글자는 어둡게)
+ */
+export type SubTagStyle = 'none' | 'tilted-hl' | 'pill-white' | 'speech-bubble';
+export const SUB_TAG_STYLES: SubTagStyle[] = ['none', 'tilted-hl', 'pill-white', 'speech-bubble'];
+export const SUB_TAG_LABEL: Record<SubTagStyle, string> = {
+  none: '없음',
+  'tilted-hl': '형광펜 태그',
+  'pill-white': '라벨 박스',
+  'speech-bubble': '말풍선',
+};
+
+/* ---------------------------------------------------------------- 말풍선 스티커 */
+
+/** 말풍선 스티커 색 프리셋 */
+export type BubbleStyle =
+  | 'white'
+  | 'yellow'
+  | 'pink'
+  | 'lime'
+  | 'black'
+  | 'sky'
+  | 'coral'
+  | 'blue'
+  | 'kakao';
+export const BUBBLE_STYLES: BubbleStyle[] = [
+  'white',
+  'yellow',
+  'pink',
+  'lime',
+  'black',
+  'sky',
+  'coral',
+  'blue',
+  'kakao',
+];
+export const BUBBLE_STYLE_LABEL: Record<BubbleStyle, string> = {
+  white: '화이트',
+  yellow: '옐로우',
+  pink: '핑크',
+  lime: '라임',
+  black: '블랙',
+  sky: '스카이',
+  coral: '코랄',
+  blue: '아이 블루',
+  kakao: '카톡 옐로우',
+};
+
+/**
+ * 말풍선 스티커 디자인(모양). 없으면 `imessage` — 옛 저장본도 새 기본 모양으로 그려진다.
+ * ① `imessage` iMessage·카톡 캡슐
+ * ② `comic` 예능·웹툰 팝 아웃라인(몸통+꼬리 한 패스, 솔리드 오프셋 그림자)
+ * ③ `handdrawn` 손그림 다이어리(불규칙 외곽선 + 이중 펜선)
+ * ④ `glass` 글래스·반투명 매거진
+ * ⑤ `cloud` 만화 생각 구름(몽글몽글 + 작은 원 꼬리)
+ * ⑥ `burst` 만화 외침·강조 팡
+ */
+export type BubbleShapeKind = 'imessage' | 'comic' | 'handdrawn' | 'glass' | 'cloud' | 'burst';
+export const BUBBLE_SHAPES: BubbleShapeKind[] = ['imessage', 'comic', 'handdrawn', 'glass', 'cloud', 'burst'];
+export const DEFAULT_BUBBLE_SHAPE: BubbleShapeKind = 'imessage';
+export const BUBBLE_SHAPE_LABEL: Record<BubbleShapeKind, string> = {
+  imessage: '아이메시지',
+  comic: '만화 팝',
+  handdrawn: '손그림',
+  glass: '글래스',
+  cloud: '만화 구름',
+  burst: '만화 외침',
+};
+export const BUBBLE_SHAPE_HINT: Record<BubbleShapeKind, string> = {
+  imessage: '카톡처럼 둥근 캡슐 + 부드러운 그림자',
+  comic: '두꺼운 검정 외곽선 + 통 그림자 (예능 감성)',
+  handdrawn: '삐뚤빼뚤 펜선 두 줄 (다이어리 감성)',
+  glass: '반투명 유리 + 밝은 테두리 (사진 위에)',
+  cloud: '생각 구름 + 동그란 꼬리 3개',
+  burst: '뾰족뾰족 외침 팡!',
+};
+
+/** 말풍선 꼬리 방향 — 꼬리는 몸통 바깥으로 튀어나온다. */
+export type BubbleTail =
+  | 'none'
+  | 'bottom'
+  | 'bottom-left'
+  | 'bottom-right'
+  | 'top'
+  | 'top-left'
+  | 'top-right'
+  | 'left'
+  | 'right';
+export const BUBBLE_TAILS: BubbleTail[] = [
+  'none',
+  'bottom',
+  'bottom-left',
+  'bottom-right',
+  'top',
+  'top-left',
+  'top-right',
+  'left',
+  'right',
+];
+export const BUBBLE_TAIL_LABEL: Record<BubbleTail, string> = {
+  none: '없음',
+  bottom: '아래',
+  'bottom-left': '아래 왼쪽',
+  'bottom-right': '아래 오른쪽',
+  top: '위',
+  'top-left': '위 왼쪽',
+  'top-right': '위 오른쪽',
+  left: '왼쪽',
+  right: '오른쪽',
+};
+
+/**
+ * 카드 위에 얹는 말풍선 스티커 한 개.
+ * 좌표는 캔버스 대비 **말풍선 중심의 비율(%)** 이라 비율(4:5·1:1·9:16)을 바꿔도 같은 자리에 남는다.
+ */
+export interface BubbleSticker {
+  id: string;
+  text: string;
+  /** 말풍선 중심 x — 캔버스 폭 대비 % (0~100) */
+  x: number;
+  /** 말풍선 중심 y — 캔버스 높이 대비 % (0~100) */
+  y: number;
+  /** 글자 크기 px @1080 (18~96) */
+  size: number;
+  style: BubbleStyle;
+  /** 말풍선 디자인. 없으면(옛 저장본) `imessage`. */
+  shape?: BubbleShapeKind;
+  tail: BubbleTail;
+  /** 기울기 도(°) — 시계방향 양수, -24~24 */
+  rotate: number;
+  /** 글자 굵기 — 없으면 700 */
+  weight?: number;
+  /** 글자 폰트 family — 없으면 'Pretendard' */
+  font?: string;
+}
+
+export type GridPos =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'mid-left'
+  | 'mid-center'
+  | 'mid-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
+
+export interface PhotoAdjust {
+  /** data URL (없으면 배경 사진 없음) */
+  src: string;
+  /** 100 = 폭을 꽉 채우는 기본 크기 */
+  scale: number;
+  /** -50 ~ 50 (%) */
+  offsetX: number;
+  offsetY: number;
+  /** 0 ~ 90 (어둡게) */
+  dim: number;
+  /** 0 ~ 12 (px, 1080 기준) */
+  blur: number;
+}
+
+export interface CardStyle {
+  titleFont: string;
+  bodyFont: string;
+  titleWeight: number;
+  bodyWeight: number;
+  titleSize: number;
+  bodySize: number;
+  titleLineHeight: number;
+  bodyLineHeight: number;
+  titleLetterSpacing: number;
+  bodyLetterSpacing: number;
+  textColor: string;
+  subColor: string;
+  accent: string;
+  accentText: string;
+  align: Align;
+  outline: boolean;
+  outlineColor: string;
+  outlineWidth: number;
+  shadow: boolean;
+  shadowColor: string;
+  shadowBlur: number;
+  bgType: BgType;
+  bgSolid: string;
+  gradFrom: string;
+  gradTo: string;
+  gradAngle: number;
+  paddingX: number;
+  photo: PhotoAdjust | null;
+  /** 글 배치 프리셋. 없으면(옛 저장본·직접 주입한 문서) 'classic'. */
+  layout?: CardLayoutPreset;
+  /** 제목 위 서브 태그 장식. 없으면 'none'. */
+  subTagStyle?: SubTagStyle;
+  /** 서브 태그 문구. 비면 워터마크 계정 → 역할 라벨 순으로 자동 채운다. */
+  subTagText?: string;
+  /** 그림자 좌우 오프셋 (px @1080). 없으면 0. */
+  shadowOffsetX?: number;
+  /** 그림자 위아래 오프셋 (px @1080). 없으면 글자 크기의 5%. */
+  shadowOffsetY?: number;
+  /** 본문 글자를 말풍선 카드로 감싸 그린다. 없으면 false. */
+  bubbleBody?: boolean;
+  /** 제목 기울기(도). 없으면 0. (캡컷 레시피 03·04 같은 비스듬한 제목) */
+  titleRotate?: number;
+  /** 글자를 채우지 않고 외곽선만 그린다(속이 빈 글자). 없으면 false. */
+  hollow?: boolean;
+  /** 서브 태그 글꼴 family. 없으면 'Pretendard'. */
+  subTagFont?: string;
+}
+
+/** 사진 스티커(PiP) 프레임 — 모두비 컷과 같은 4종 */
+export type PhotoStickerFrame = 'polaroid' | 'dashed' | 'rounded' | 'none';
+
+/** 카드 위에 얹는 사진 스티커 — 데이터 URL 과 위치(중심 %·폭 비율)만 저장한다. */
+export interface CardPhoto {
+  id: string;
+  src: string;
+  /** 중심 x — 캔버스 폭 대비 % (0~100) */
+  x: number;
+  /** 중심 y — 캔버스 높이 대비 % (0~100) */
+  y: number;
+  /** 캔버스 폭 대비 크기 (0.12~0.72) */
+  width: number;
+  rotation: number;
+  frame: PhotoStickerFrame;
+}
+
+/** 감성 위젯 — 카메라 뷰파인더 / 날짜 스탬프 / 여행 장소 카드 */
+export interface CardWidgets {
+  viewfinder: boolean;
+  dateCard: boolean;
+  placeCard: boolean;
+}
+
+export interface Card {
+  id: string;
+  role: Role;
+  title: string;
+  body: string;
+  style: CardStyle;
+  /** 카드 위에 얹는 말풍선 스티커들 — 없으면(옛 저장본) 스티커 없음 */
+  stickers?: BubbleSticker[];
+  /** 카드 위에 얹는 사진 스티커(PiP) — 없으면 없음 */
+  photos?: CardPhoto[];
+}
+
+export interface Watermark {
+  on: boolean;
+  text: string;
+  position: GridPos;
+  size: number;
+  opacity: number;
+  /** null 이면 테마 색을 따른다 */
+  color: string | null;
+}
+
+export interface PageNumber {
+  on: boolean;
+  position: GridPos;
+  style: 'plain' | 'pill';
+  size: number;
+}
+
+export interface Doc {
+  themeId: string;
+  ratio: Ratio;
+  cards: Card[];
+  watermark: Watermark;
+  pageNumber: PageNumber;
+  showGuides: boolean;
+  /** 본문의 [대괄호] 구간을 강조로 해석할지 */
+  useBrackets: boolean;
+  /** 글을 자동으로 나눌 때 장마다 어울리는 레이아웃을 함께 골라줄지 */
+  autoLayout: boolean;
+  /** 감성 위젯 — 없으면 모두 꺼짐 */
+  widgets?: CardWidgets;
+}
+
+export interface ThemeStyle extends Omit<CardStyle, 'photo'> {
+  paddingX: number;
+}
+
+export type Deco = 'browser' | 'frame' | 'bar' | 'rule' | 'pixel' | 'blob' | 'mint' | 'none';
+
+export interface Theme {
+  id: string;
+  name: string;
+  tagline: string;
+  deco: Deco;
+  style: ThemeStyle;
+  /** [배경, 글자, 포인트] */
+  swatch: [string, string, string];
+}
