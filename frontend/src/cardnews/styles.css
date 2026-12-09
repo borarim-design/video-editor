@@ -636,8 +636,10 @@ input[type='range']::-moz-range-thumb {
   justify-content: center;
   font-weight: 800;
   font-size: 12px;
+  line-height: 1;
   letter-spacing: -0.4px;
   overflow: hidden;
+  padding: 0 4px;
 }
 .theme-name {
   font-size: 12px;
