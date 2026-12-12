@@ -4,6 +4,8 @@
  * 두 모드는 하나의 앱·하나의 URL(`?mode=`)을 쓰고, 이 바가 그 전환을 맡는다.
  * 높이는 `--mode-bar-h` 로 고정하고 각 모드 화면이 그만큼을 빼고 채운다.
  */
+import { FONT_CATALOG } from '../design-kit/font-catalog';
+
 export type AppMode = 'video' | 'cardnews';
 
 export function readMode(): AppMode {
@@ -56,7 +58,9 @@ export function ModeBar({ mode, onChange }: { mode: AppMode; onChange: (mode: Ap
           </button>
         ))}
       </div>
-      <span className="modebar-note">디자인 세트 · 폰트 25 · 말풍선 · 프리셋 공유</span>
+      <span className="modebar-note">
+        디자인 세트 · 폰트 {FONT_CATALOG.length} · 말풍선 · 프리셋 공유
+      </span>
     </header>
   );
 }
