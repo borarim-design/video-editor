@@ -167,7 +167,7 @@ export function BubbleEditor() {
           <div>
             <Label>글꼴</Label>
             <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5 scroll-thin">
-              {FONT_CATALOG.slice(0, 14).map((family) => (
+              {FONT_CATALOG.map((family) => (
                 <button
                   key={family.id}
                   type="button"

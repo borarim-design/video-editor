@@ -53,3 +53,27 @@
 | `neunjo-regular.woff2` | 느종체 | 무료 배포(상업적 사용 가능) — 원본 배포 조건 유지 | https://noonnu.cc/font_page/1449 |
 
 재배포 시 위 출처 표기를 함께 남겨 주세요.
+
+## 릴스 영상 포인트 폰트 (2026-12-12 추가)
+
+보라님이 보낸 ‘릴스 영상 포인트 13종’ 중 이 폴더에 없던 11종입니다.
+눈누(noonnu.cc)의 공식 웹폰트 배포본(jsDelivr CDN)을 **수정 없이** 받아 넣었습니다.
+(페이퍼로지·조선굴림체는 이미 위 표에 있다.)
+
+| 파일 | 폰트 | 라이선스 | 받은 곳 |
+| --- | --- | --- | --- |
+| `tteoksang-regular.woff2` | 떡상체 (디셋) | 상업용 무료 — 눈누 라이선스 요약 참고 | https://noonnu.cc/font_page/1993 |
+| `mango-regular.woff` | 망고빙수 (SF) | 상업용 무료 — 눈누 라이선스 요약 참고 | https://noonnu.cc/font_page/692 |
+| `dalockwide-regular.woff2` | 다락 넓쩍체 (미니창고 다락) | 상업용 무료 — 눈누 라이선스 요약 참고 | https://noonnu.cc/font_page/2071 |
+| `wildgag-bold.woff2` | 와일드각 ([김씨]와일드각, 김씨폰트공방) | 상업용 무료 — 임의 수정·재배포 제한 | https://noonnu.cc/font_page/1682 |
+| `jejudoldam-regular.woff2` | 제주돌담체 (얼리폰트) | 상업용 무료 — 임베딩 조건부 허용 | https://noonnu.cc/font_page/1032 |
+| `polfairness-regular.woff2` | 그리운 경찰공평체 (서울경찰청 X 그리운) | 상업용 무료 — 눈누 라이선스 요약 참고 | https://noonnu.cc/font_page/1775 |
+| `nelna-regular.woff2` | 낼나 예샘체 (온글잎, (주)낼나) | 상업용 무료 — 눈누 라이선스 요약 참고 | https://noonnu.cc/font_page/1522 |
+| `hippie-regular.woff2` | 히피체 (디셋) | 상업용 무료 — 눈누 라이선스 요약 참고 | https://noonnu.cc/font_page/1967 |
+| `mitmi-regular.woff2` | 온글잎 밑미 (밑미 X 보이저엑스) | 무료(상업적 사용 가능) — 수정·판매 금지, 배포 형태 그대로 | https://noonnu.cc/font_page/1335 · https://nicetomeetme.kr/font |
+| `wantedsans-variable.woff2` | 원티드 산스 (원티드랩, 가변) | SIL Open Font License 1.1 | https://noonnu.cc/font_page/1269 · https://github.com/wanteddev/wanted-sans |
+| `neujo-{regular,bold}.woff2` | 느좋체 (디셋) | 상업용 무료 — 눈누 라이선스 요약 참고 | https://noonnu.cc/font_page/1966 |
+
+> 온글잎 밑미는 nicetomeetme.kr 에서는 회원 가입 후에만 받을 수 있어,
+> 눈누에 올라온 같은 배포본(`Ownglyph_meetme-Rg.woff2`)을 받아 썼다.
+
