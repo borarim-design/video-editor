@@ -218,6 +218,9 @@ export function ThemePanel({
               <button type="button" className="btn primary" data-testid="pattern-apply-all" onClick={() => st.photo && applyPattern(st.photo.src, 'all')}>
                 이 패턴을 전체 {doc.cards.length}장에
               </button>
+              <button type="button" className="btn ghost" data-testid="pattern-clear" onClick={() => updateStyle({ bgType: 'solid', photo: null })}>
+                패턴 빼기
+              </button>
             </div>
 
             {st.photo && (
