@@ -25,6 +25,17 @@ export { BUBBLE_PALETTE, bubbleMetrics } from '../design-kit/bubbles';
 
 /* ---------------------------------------------------------------- 배치 */
 
+/**
+ * 글자 덩어리 새로 위치 미세조정 — 내용 영역을 통째로 올리거나 내린다.
+ * 카드 밖으로는 나가지 않게 잠그고, 내려간 만큼 아래 여유를 줄인다.
+ */
+function shiftContentBox(box: Box, offsetY: number | undefined, H: number): Box {
+  const dy = Math.round(offsetY ?? 0);
+  if (!dy) return box;
+  const y = Math.max(16, Math.min(H - 120, box.y + dy));
+  return { ...box, y, h: Math.max(100, box.h - (y - box.y)) };
+}
+
 function contentBox(deco: Deco, padX: number, H: number): Box {
   const bottomPad = Math.round(H * 0.14);
   switch (deco) {
@@ -326,7 +337,7 @@ export function layoutStickers(card: Card, H: number): StickerDraw[] {
 export function layoutCard(card: Card, doc: Doc, deco: Deco, pageIndex: number, pageTotal: number): CardLayout {
   const st = card.style;
   const H = RATIO_H[doc.ratio];
-  const box = contentBox(deco, st.paddingX, H);
+  const box = shiftContentBox(contentBox(deco, st.paddingX, H), st.textOffsetY, H);
   const preset: CardLayoutPreset = st.layout ?? DEFAULT_LAYOUT;
   const photoSource = st.bgType === 'photo' ? st.photo : null;
   const ctx: Ctx = { card, st, frame: box, H, hlOn: doc.useBrackets, photo: !!photoSource, total: pageTotal };

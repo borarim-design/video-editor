@@ -540,6 +540,31 @@ export function StickerPanel({
                 testId="photo-rotation"
                 onChange={(v) => patchPhoto({ rotation: v })}
               />
+              <Slider
+                label="어둡게"
+                value={selPhoto.dim ?? 0}
+                min={0}
+                max={90}
+                suffix="%"
+                testId="photo-dim"
+                onChange={(v) => patchPhoto({ dim: v })}
+              />
+              <div className="row" style={{ gap: 6, marginTop: -4 }} data-testid="photo-dim-quick">
+                {[0, 30, 60].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={`btn small ${(selPhoto.dim ?? 0) === d ? 'primary' : 'ghost'}`}
+                    data-testid={`photo-dim-${d}`}
+                    onClick={() => patchPhoto({ dim: d })}
+                  >
+                    {d === 0 ? '원본' : `${d}%`}
+                  </button>
+                ))}
+              </div>
+              <div className="hint" style={{ marginTop: -2 }}>
+                카드 위 사진만 어둡게 — 글자를 사진 위에 얹을 때 써요. 배경 사진 어둡게는 🎨 테마 탭 → 배경에 있어요.
+              </div>
 
               <div className="field">
                 <div className="field-label">

@@ -42,12 +42,15 @@ export function Thumbs({
   onSelect,
   onAdd,
   onMove,
+  onDuplicate,
 }: {
   doc: Doc;
   currentIndex: number;
   onSelect: (index: number) => void;
   onAdd: () => void;
   onMove: (index: number, delta: number) => void;
+  /** 이 장을 같은 템플릿으로 복제 */
+  onDuplicate?: (index: number) => void;
 }) {
   const dragIndex = useRef<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
@@ -55,13 +58,19 @@ export function Thumbs({
   return (
     <div className="thumbs" data-testid="thumbs">
       {doc.cards.map((card, i) => (
-        <button
+        <div
           key={card.id}
-          type="button"
+          role="button"
+          tabIndex={0}
           className={`thumb ${i === currentIndex ? 'active' : ''}`}
           data-testid={`thumb-${i}`}
           title={`${i + 1}번 장 (${card.role === 'cover' ? '표지' : card.role === 'ending' ? '엔딩' : '본문'} · ${LAYOUT_PRESET_LABEL[card.style.layout ?? 'classic']})`}
           onClick={() => onSelect(i)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            onSelect(i);
+          }}
           draggable
           onDragStart={() => {
             dragIndex.current = i;
@@ -83,7 +92,29 @@ export function Thumbs({
         >
           <ThumbCanvas doc={doc} index={i} scale={0.09} />
           <span className="thumb-num">{i + 1}</span>
-        </button>
+          {onDuplicate && (
+            <span
+              role="button"
+              tabIndex={0}
+              className="thumb-dup"
+              data-testid={`thumb-dup-${i}`}
+              aria-label={`${i + 1}번 장 복제`}
+              title="같은 템플릿으로 복제 — 사진만 바꿔 쓰기"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDuplicate(i);
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                e.stopPropagation();
+                onDuplicate(i);
+              }}
+            >
+              ⧉
+            </span>
+          )}
+        </div>
       ))}
       <button type="button" className="thumb add" onClick={onAdd} title="빈 장 추가" data-testid="thumb-add">
         +

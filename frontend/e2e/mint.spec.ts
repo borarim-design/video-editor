@@ -29,8 +29,7 @@ test('민트 박스 테마 — 표지·본문·진행 바', async ({ page }, tes
   await page.screenshot({ path: `e2e/screenshots/mint-${testInfo.project.name}-cover.png` });
 
   // 본문 장으로 이동
-  const thumbs = page.getByTestId('thumbs').locator('button');
-  await thumbs.nth(2).click();
+  await page.getByTestId('thumb-2').click();
   await page.waitForTimeout(300);
   await page.getByTestId('layout-mint').click();
   await page.waitForTimeout(500);

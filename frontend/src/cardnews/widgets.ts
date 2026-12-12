@@ -72,6 +72,7 @@ export function photoStickersFrom(photos: CardPhoto[]): ImageSticker[] {
     frame: p.frame ?? 'polaroid',
     frameColor: '#FFFFFF',
     opacity: 1,
+    dim: Math.max(0, Math.min(90, p.dim ?? 0)),
     start: null,
     end: null,
     enabled: true,

@@ -4,10 +4,11 @@ import { isLight, withAlpha } from './colors';
 import { charCount } from './format';
 import { CANVAS_W, type Box, type Chip, type Ctx, type Placed, type RectShape, type TextBlock } from './layout-types';
 import {
+  BODY_TITLE_RATIO,
   bodyOpts,
   fitScale,
   fitText,
-  isBodyCard,
+  isFixedFit,
   measureText,
   panelSurface,
   placeBlocks,
@@ -16,6 +17,17 @@ import {
   stackHeight,
   titleOpts,
 } from './layout-text';
+import type { ThemeStyle } from './types';
+
+/**
+ * 제목 기준 크기 — 사용자가 정한 ‘제목 크기’(px)를 표지·본문 모두의 기준으로 쓴다.
+ * 본문 카드 제목만 `BODY_TITLE_RATIO` 만큼 작게 잡아 표지와 무게를 나눈다.
+ * (예전에는 본문 카드 제목이 ‘본문 크기’에서 파생돼 제목 크기 슬라이더가 먹지 않았다.)
+ */
+function titleBase(st: ThemeStyle, role: Card['role'], k = 1): number {
+  const unit = role === 'body' ? st.titleSize * BODY_TITLE_RATIO : st.titleSize;
+  return Math.round(unit * k);
+}
 
 /* --- 2. magazine: 상단 55~60% 비우고 하단 1/3 에 글 ------------------------- */
 
@@ -41,7 +53,7 @@ function layoutMagazine(c: Ctx): Placed {
     rects.push({ x: rx, y: box.y - 34, w: ruleW, h: 8, r: 4, fill: st.accent });
   }
 
-  const baseTitle = isBodyCard(card) ? Math.round(st.bodySize * 1.46) : Math.round(st.titleSize * 0.94);
+  const baseTitle = titleBase(st, card.role, 0.97);
   const build = (k: number) => {
     const blocks: TextBlock[] = [];
     if (card.title.trim()) {
@@ -55,7 +67,7 @@ function layoutMagazine(c: Ctx): Placed {
     const gap = Math.round(st.bodySize * 0.6 * k);
     return { blocks, total: stackHeight(blocks, gap) };
   };
-  const blocks = fitScale(build, box.h);
+  const blocks = fitScale(build, box.h, isFixedFit(st));
   const gap = Math.round(st.bodySize * 0.6);
   const total = stackHeight(blocks, gap);
   stackBlocks(blocks, box.y + Math.max(0, box.h - total), gap);
@@ -73,6 +85,7 @@ function badgeText(card: Card, index: number): string {
 
 function layoutBadgeList(c: Ctx, index: number): Placed {
   const { card, st, frame } = c;
+  const fixed = isFixedFit(st);
   const rects: RectShape[] = [];
   const chips: Chip[] = [];
   const box: Box = { ...frame };
@@ -94,7 +107,7 @@ function layoutBadgeList(c: Ctx, index: number): Placed {
   });
 
   const textTop = box.y + badgeH + 40;
-  const baseTitle = isBodyCard(card) ? Math.round(st.bodySize * 1.5) : Math.round(st.titleSize * 0.86);
+  const baseTitle = titleBase(st, card.role, 1);
   const build = (k: number) => {
     const blocks: TextBlock[] = [];
     if (card.title.trim()) {
@@ -115,11 +128,11 @@ function layoutBadgeList(c: Ctx, index: number): Placed {
     return { blocks, total: stackHeight(blocks, gap) };
   };
   const avail = box.h - badgeH - 40;
-  let blocks = fitScale(build, avail);
+  let blocks = fitScale(build, avail, fixed);
   const gap = Math.round(st.bodySize * (card.title.trim() ? 0.66 : 0.5));
-  // 짧은 장은 빈 공간만 남지 않도록 조금 키운다
+  // 짧은 장은 빈 공간만 남지 않도록 조금 키운다 (자동 맞춤일 때만)
   let total = stackHeight(blocks, gap);
-  if (total < avail * 0.66) {
+  if (!fixed && total < avail * 0.66) {
     let k = 1;
     for (let guard = 0; guard < 14; guard += 1) {
       const next = k * 1.06;
@@ -164,7 +177,7 @@ function layoutQuote(c: Ctx): Placed {
     });
   }
 
-  const baseTitle = isBodyCard(card) ? Math.round(st.bodySize * 1.66) : Math.round(st.titleSize * 0.96);
+  const baseTitle = titleBase(st, card.role, 1.107);
   const quoteSize = Math.round(baseTitle * 0.86);
   const build = (k: number) => {
     const blocks: TextBlock[] = [];
@@ -182,7 +195,7 @@ function layoutQuote(c: Ctx): Placed {
     return { blocks, total: stackHeight(blocks, gap) };
   };
   const markH = Math.round(quoteSize * 0.9);
-  const blocks = fitScale(build, box.h - markH);
+  const blocks = fitScale(build, box.h - markH, isFixedFit(st));
   const gap = Math.round(st.bodySize * 0.72);
   const total = stackHeight(blocks, gap);
   const contentH = total + markH + 18;
@@ -251,7 +264,7 @@ function layoutSplit(c: Ctx): Placed {
   if (hasBody) rects.push({ x: panel.x, y: panel.y, w: panel.w, h: panel.h, r: radius, fill: panelSurface(st) });
 
   const innerX = 40;
-  const baseTitle = isBodyCard(card) ? Math.round(st.bodySize * 1.6) : Math.round(st.titleSize * 0.8);
+  const baseTitle = titleBase(st, card.role, 1.067);
   const titleW = topRect.w - innerX * 2;
   const blocks: TextBlock[] = [];
   let bodyBlock: TextBlock | null = null;
@@ -340,7 +353,7 @@ function layoutBigCover(c: Ctx): Placed {
     const gap = Math.round(st.bodySize * 0.84 * k);
     return { blocks, total: stackHeight(blocks, gap) };
   };
-  const blocks = fitScale(build, box.h * 0.94);
+  const blocks = fitScale(build, box.h * 0.94, isFixedFit(st));
   const gap = Math.round(st.bodySize * 0.84);
   const total = stackHeight(blocks, gap);
   const top = box.y + Math.max(0, Math.round((box.h - total) * 0.48));
@@ -398,7 +411,7 @@ function layoutDiagonal(c: Ctx): Placed {
   }
 
   const blocks: TextBlock[] = [];
-  const baseTitle = isBodyCard(card) ? Math.round(st.bodySize * 1.36) : Math.round(st.titleSize * 0.88);
+  const baseTitle = titleBase(st, card.role, 0.907);
   if (hasTitle) {
     const title = fitText(card.title, baseTitle, titleOpts(c, { align: 'left' }), titleBox.w, titleBox.h, 3);
     title.x = titleBox.x;
@@ -456,7 +469,7 @@ function layoutTopHero(c: Ctx): Placed {
     }
   }
 
-  const baseTitle = isBodyCard(card) ? Math.round(st.bodySize * 1.5) : Math.round(st.titleSize * 1.08);
+  const baseTitle = titleBase(st, card.role, 1);
   const blocks: TextBlock[] = [];
   if (kicker) {
     blocks.push(

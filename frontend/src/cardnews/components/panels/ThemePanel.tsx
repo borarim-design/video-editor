@@ -20,7 +20,8 @@ export function ThemePanel({
   updateStyle: (patch: Partial<CardStyle>) => void;
   /** 배경 패턴을 전체 장에 한 번에 — App 이 문서 단위로 처리한다 */
   updateDoc?: (patch: Partial<Doc>) => void;
-  onApplyTheme: (themeId: string) => void;
+  /** force = 직접 고친 글자 설정까지 버리고 테마 처음 상태로 */
+  onApplyTheme: (themeId: string, force?: boolean) => void;
   notify: (msg: string) => void;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -91,14 +92,21 @@ export function ThemePanel({
     if (!file) return;
     try {
       const src = await readImageFile(file);
+      // 이미 사진이 있으면 확대·위치·어둡게·흐림 설정을 그대로 두고 사진만 바꾼다.
       updateStyle({
         bgType: 'photo',
-        photo: { src, scale: 100, offsetX: 0, offsetY: 0, dim: st.photo?.dim ?? 25, blur: 0 },
+        photo: st.photo ? { ...st.photo, src } : { src, scale: 100, offsetX: 0, offsetY: 0, dim: 25, blur: 0 },
       });
-      notify('사진 배경을 넣었어요');
+      notify(st.photo ? '사진만 바꿨어요 — 크기·위치·어둡게는 그대로예요' : '사진 배경을 넣었어요');
     } catch (e) {
       notify((e as Error).message);
     }
+  };
+
+  /** 어둡게 빠른 선택 — 한 번에 0·20·40% */
+  const dimQuick = (dim: number) => {
+    if (!st.photo) return;
+    updateStyle({ photo: { ...st.photo, dim } });
   };
 
   return (
@@ -131,7 +139,19 @@ export function ThemePanel({
           })}
         </div>
         <div className="hint" style={{ marginTop: 8 }}>
-          테마를 고르면 {doc.cards.length}장 전체의 배경·폰트·색이 한 번에 바뀝니다. 사진·패턴 배경은 그대로 둡니다.
+          테마는 <b>처음 초안 잡는 용도</b>예요. 고른 뒤에 ‘글·강조’ 탭에서 직접 바꾼 글자 크기·폰트·색·정렬은
+          그대로 남고, 테마를 다시 골라도 되돌아가지 않아요. (배경 사진·패턴도 그대로)
+        </div>
+        <div className="row" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            className="btn small ghost"
+            data-testid="theme-reset"
+            title="직접 고친 글자 설정까지 버리고 지금 테마의 처음 모양으로 되돌립니다"
+            onClick={() => onApplyTheme(doc.themeId, true)}
+          >
+            ↺ 테마 처음 상태로 (내 수정 지우기)
+          </button>
         </div>
       </Section>
 
@@ -240,21 +260,42 @@ export function ThemePanel({
         {mode === 'photo' && (
           <>
             <div className="row" style={{ marginBottom: 10 }}>
-              <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
+              <button type="button" className="btn" data-testid="bg-photo-replace" onClick={() => fileRef.current?.click()}>
                 {st.photo ? '사진 바꾸기' : '사진 올리기'}
               </button>
-              {st.photo && <button type="button" className="btn ghost" onClick={() => updateStyle({ bgType: 'solid', photo: null })}>사진 빼기</button>}
+              {st.photo && <button type="button" className="btn ghost" data-testid="bg-photo-remove" onClick={() => updateStyle({ bgType: 'solid', photo: null })}>사진 빼기</button>}
             </div>
             {st.photo && (
               <>
                 <Slider label="확대" value={st.photo.scale} min={100} max={320} suffix="%" onChange={(v) => updateStyle({ photo: { ...st.photo!, scale: v } })} />
                 <Slider label="가로 위치" value={st.photo.offsetX} min={-50} max={50} suffix="%" onChange={(v) => updateStyle({ photo: { ...st.photo!, offsetX: v } })} />
                 <Slider label="세로 위치" value={st.photo.offsetY} min={-50} max={50} suffix="%" onChange={(v) => updateStyle({ photo: { ...st.photo!, offsetY: v } })} />
-                <Slider label="어둡게" value={st.photo.dim} min={0} max={90} suffix="%" onChange={(v) => updateStyle({ photo: { ...st.photo!, dim: v } })} />
+                <Slider
+                  label="어둡게"
+                  value={st.photo.dim}
+                  min={0}
+                  max={90}
+                  suffix="%"
+                  testId="bg-photo-dim"
+                  onChange={(v) => updateStyle({ photo: { ...st.photo!, dim: v } })}
+                />
+                <div className="row" style={{ gap: 6, marginTop: -4 }} data-testid="bg-dim-quick">
+                  {[0, 20, 40, 60].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`btn small ${st.photo!.dim === d ? 'primary' : 'ghost'}`}
+                      data-testid={`bg-dim-${d}`}
+                      onClick={() => dimQuick(d)}
+                    >
+                      {d === 0 ? '원본' : `${d}%`}
+                    </button>
+                  ))}
+                </div>
                 <Slider label="흐림" value={st.photo.blur} min={0} max={14} onChange={(v) => updateStyle({ photo: { ...st.photo!, blur: v } })} />
               </>
             )}
-            <div className="hint">사진 배경 위에서는 글자가 묻히지 않게 ‘어둡게’를 20~40% 정도 두는 게 좋아요.</div>
+            <div className="hint">사진 배경 위에서는 글자가 묻히지 않게 ‘어둡게’를 20~40% 정도 두는 게 좋아요. 슬라이드마다 따로 조절되고, PNG 에도 그대로 들어갑니다.</div>
           </>
         )}
 

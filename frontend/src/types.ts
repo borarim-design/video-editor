@@ -389,6 +389,8 @@ export interface ImageSticker {
   frame: StickerFrame;
   frameColor: string;
   opacity: number;
+  /** 0~90 (어둡게 %) — 사진 위에 검은 오버레이를 얹어 밝기를 낮춘다. 없으면 0 */
+  dim?: number;
   /** 표시 구간(편집본 기준 초). null 이면 전체 */
   start: number | null;
   end: number | null;

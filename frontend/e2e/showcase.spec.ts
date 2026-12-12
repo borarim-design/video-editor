@@ -25,7 +25,7 @@ test('민트 박스 쇼케이스', async ({ page }, testInfo) => {
   await page.screenshot({ path: path.join(OUT, `mint-${tag}-cover-ui.png`) });
 
   // 본문: 번호 헤더 + 진행 바 + 사진 배경 + 위젯 + 사진 스티커
-  await page.getByTestId('thumbs').locator('button').nth(2).click();
+  await page.getByTestId('thumb-2').click();
   await page.waitForTimeout(300);
   await page.getByTestId('layout-mint').click();
   await page.waitForTimeout(300);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import './styles.css';
 import { ensureFontsLoaded } from '../design-kit/fonts';
 import type { Card, CardLayoutPreset, CardStyle, Doc } from './types';
-import { applyTheme, defaultDoc, emptyCard, loadDoc, moveCard, saveDoc, uid } from './doc';
+import { applyThemeDetailed, blankCardLike, defaultDoc, duplicateCard, loadDoc, moveCard, saveDoc } from './doc';
 import { getTheme, styleFromTheme } from './themes';
 import { applyRecommendedLayouts, generateCards, recommendLayout } from './autogen';
 import { LAYOUT_PRESET_LABEL, RATIO_H } from './layout';
@@ -45,6 +45,7 @@ export default function App() {
   const [stickerMode, setStickerMode] = useState<'bubble' | 'photo'>('bubble');
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [overflow, setOverflow] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const storageWarned = useRef(false);
@@ -90,11 +91,22 @@ export default function App() {
   );
 
   const updateStyle = useCallback(
-    (patch: Partial<CardStyle>) =>
+    (patch: Partial<CardStyle>) => {
+      const keys = Object.keys(patch);
       setDoc((d) => ({
         ...d,
-        cards: d.cards.map((c) => (c.id === card.id ? { ...c, style: { ...c.style, ...patch } } : c)),
-      })),
+        cards: d.cards.map((c) =>
+          c.id === card.id
+            ? {
+                ...c,
+                style: { ...c.style, ...patch },
+                // 직접 만진 항목은 기록해 둔다 — 테마를 다시 골라도 덮어쓰지 않는다.
+                touched: Array.from(new Set([...(c.touched ?? []), ...keys])),
+              }
+            : c,
+        ),
+      }));
+    },
     [card.id],
   );
 
@@ -137,11 +149,20 @@ export default function App() {
   );
 
   const onApplyTheme = useCallback(
-    (themeId: string) => {
-      setDoc((d) => applyTheme(d, themeId));
-      notify(`‘${getTheme(themeId).name}’ 테마를 전체 장에 적용했어요`);
+    (themeId: string, force = false) => {
+      const { doc: next, kept } = applyThemeDetailed(doc, themeId, force);
+      setDoc(next);
+      const name = getTheme(themeId).name;
+      notify(
+        force
+          ? `‘${name}’ 테마로 전체 장을 처음부터 다시 입혔어요`
+          : kept > 0
+            ? `‘${name}’ 테마를 적용했어요 — 직접 고친 글자 설정 ${kept}개는 그대로 뒀어요`
+            : `‘${name}’ 테마를 전체 장에 적용했어요`,
+        kept > 0 && !force ? 3600 : 2400,
+      );
     },
-    [notify],
+    [doc, notify],
   );
 
   const onGenerate = useCallback(
@@ -188,6 +209,27 @@ export default function App() {
     notify('전체 장에 글에 맞는 배치를 골라 넣었어요');
   }, [notify]);
 
+  /** 현재 장을 같은 템플릿 그대로 복제 — 새 장에서 사진만 바꾸면 된다 */
+  const onDuplicate = useCallback(
+    (at?: number) => {
+      const i = at ?? index;
+      setDoc((d) => {
+        const src = d.cards[i];
+        if (!src) return d;
+        const copy = duplicateCard(src);
+        const cards = d.cards.slice();
+        cards.splice(i + 1, 0, copy);
+        setCurrentId(copy.id);
+        return { ...d, cards };
+      });
+      notify(
+        `${i + 1}번 장을 같은 템플릿으로 복제했어요 — ‘테마’ 탭의 ‘사진 바꾸기’로 사진만 교체하면 돼요`,
+        4200,
+      );
+    },
+    [index, notify],
+  );
+
   const onCardOp = useCallback(
     (op: 'add' | 'duplicate' | 'delete' | 'up' | 'down') => {
       setDoc((d) => {
@@ -204,21 +246,15 @@ export default function App() {
           return { ...d, cards };
         }
         if (op === 'duplicate') {
-          const src = d.cards[i];
-          const copy: Card = {
-            ...src,
-            id: uid(),
-            style: { ...src.style, photo: src.style.photo },
-            stickers: (src.stickers ?? []).map((s) => ({ ...s, id: `s_${Math.random().toString(36).slice(2, 8)}` })),
-            photos: (src.photos ?? []).map((p) => ({ ...p, id: `p_${Math.random().toString(36).slice(2, 8)}` })),
-          };
+          const copy = duplicateCard(d.cards[i]);
           const cards = d.cards.slice();
           cards.splice(i + 1, 0, copy);
           setCurrentId(copy.id);
           return { ...d, cards };
         }
         if (op === 'add') {
-          const fresh = emptyCard(d.themeId, 'body');
+          // 새 장도 지금 장의 템플릿(폰트·크기·색·배경)을 이어받는다.
+          const fresh = blankCardLike(d.cards[i], 'body');
           const cards = d.cards.slice();
           cards.splice(i + 1, 0, fresh);
           setCurrentId(fresh.id);
@@ -227,9 +263,16 @@ export default function App() {
         const delta = op === 'up' ? -1 : 1;
         return moveCard(d, i, delta);
       });
-      if (op === 'add' || op === 'duplicate') setTab('text');
+      if (op === 'add') setTab('text');
+      if (op === 'duplicate') {
+        setTab('design');
+        notify(
+          '같은 템플릿으로 복제했어요 — ‘테마’ 탭의 ‘사진 바꾸기’로 사진만 교체하면 돼요',
+          4200,
+        );
+      }
     },
-    [card.id, doc.themeId, notify],
+    [card.id, notify],
   );
 
   const onMove = useCallback((from: number, delta: number) => {
@@ -237,11 +280,11 @@ export default function App() {
   }, []);
 
   const onAddAtEnd = useCallback(() => {
-    const fresh = emptyCard(doc.themeId, 'body');
+    const fresh = blankCardLike(card, 'body');
     setDoc((d) => ({ ...d, cards: [...d.cards, fresh] }));
     setCurrentId(fresh.id);
     setTab('text');
-  }, [doc.themeId]);
+  }, [card]);
 
   const runExport = useCallback(
     async (kind: 'current' | 'zip' | 'seq' | 'open') => {
@@ -346,13 +389,28 @@ export default function App() {
         <main className="stage-area">
           <div className="stagewrap">
             <div className="stage">
-              <Preview doc={doc} index={index} onStickerMove={onStickerMove} onPhotoMove={onPhotoMove} />
+              <Preview
+                doc={doc}
+                index={index}
+                onStickerMove={onStickerMove}
+                onPhotoMove={onPhotoMove}
+                onOverflow={setOverflow}
+              />
             </div>
             <div className="stage-meta">
               <span data-testid="stage-meta">
                 {index + 1} / {doc.cards.length}장 · {ROLE_LABEL[card.role]} ·{' '}
                 {LAYOUT_PRESET_LABEL[card.style.layout ?? 'classic']} · 1080×{RATIO_H[doc.ratio]}
               </span>
+              <button
+                type="button"
+                className="btn small ghost"
+                data-testid="stage-duplicate"
+                title="지금 장을 같은 템플릿으로 복제 (사진만 바꿔 쓰기)"
+                onClick={() => onDuplicate()}
+              >
+                ⧉ 이 장 복제
+              </button>
             </div>
           </div>
           <Thumbs
@@ -361,6 +419,7 @@ export default function App() {
             onSelect={(i) => setCurrentId(doc.cards[i].id)}
             onAdd={onAddAtEnd}
             onMove={onMove}
+            onDuplicate={(i) => onDuplicate(i)}
           />
         </main>
 
@@ -405,6 +464,7 @@ export default function App() {
                 onApplyLayout={onApplyLayout}
                 onApplyAllLayouts={onApplyAllLayouts}
                 notify={notify}
+                textOverflow={overflow}
               />
             )}
             {tab === 'sticker' && (

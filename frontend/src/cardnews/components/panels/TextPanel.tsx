@@ -19,6 +19,7 @@ export function TextPanel({
   onApplyLayout,
   onApplyAllLayouts,
   notify,
+  textOverflow,
 }: {
   doc: Doc;
   index: number;
@@ -29,6 +30,8 @@ export function TextPanel({
   onApplyLayout: () => void;
   onApplyAllLayouts: () => void;
   notify: (msg: string) => void;
+  /** 고른 글자 크기가 카드 밖으로 넘쳤는지 (미리보기가 알려 준다) */
+  textOverflow?: boolean;
 }) {
   const card = doc.cards[index];
   const st = card.style;
@@ -268,8 +271,27 @@ export function TextPanel({
       </Section>
 
       <Section title="크기·간격">
-        <Slider label="제목 크기 (표지·엔딩)" value={st.titleSize} min={48} max={150} suffix="px" onChange={(v) => updateStyle({ titleSize: v })} />
-        <Slider label="본문 크기" value={st.bodySize} min={24} max={72} suffix="px" onChange={(v) => updateStyle({ bodySize: v })} />
+        <Slider
+          label="제목 크기"
+          value={st.titleSize}
+          min={48}
+          max={150}
+          suffix="px"
+          testId="title-size"
+          onChange={(v) => updateStyle({ titleSize: v, fit: 'fixed' })}
+        />
+        <div className="hint" style={{ marginTop: -4 }}>
+          표지·엔딩 제목과 <b>본문 카드 제목</b> 모두에 적용돼요(본문은 표지의 약 62% 크기로 그려집니다).
+        </div>
+        <Slider
+          label="본문 크기"
+          value={st.bodySize}
+          min={24}
+          max={90}
+          suffix="px"
+          testId="body-size"
+          onChange={(v) => updateStyle({ bodySize: v, fit: 'fixed' })}
+        />
         <Slider label="제목 줄간격" value={st.titleLineHeight} min={1} max={2} step={0.02} onChange={(v) => updateStyle({ titleLineHeight: v })} />
         <Slider label="본문 줄간격" value={st.bodyLineHeight} min={1} max={2.4} step={0.02} onChange={(v) => updateStyle({ bodyLineHeight: v })} />
         <Slider label="제목 자간" value={st.titleLetterSpacing} min={-8} max={12} step={0.5} onChange={(v) => updateStyle({ titleLetterSpacing: v })} />
@@ -288,6 +310,40 @@ export function TextPanel({
             ]}
           />
         </div>
+        <Toggle
+          label="글자 크기 자동 맞춤"
+          hint={
+            st.fit === 'fixed'
+              ? '지금은 내가 고른 크기 그대로 — 넘쳐도 줄이지 않아요. 켜면 카드에 맞춰 자동으로 조절합니다.'
+              : '카드에 안 들어가면 줄이고, 비면 조금 키워요. 내가 고른 크기를 지키려면 꺼 두세요.'
+          }
+          checked={st.fit !== 'fixed'}
+          onChange={(v) => updateStyle({ fit: v ? 'auto' : 'fixed' })}
+        />
+        <div className="hint" data-testid="fit-state">
+          지금: <b>{st.fit === 'fixed' ? '내 크기 그대로' : '자동 맞춤'}</b> · 크기 슬라이더를 움직이면 그 값이 그대로 유지돼요.
+        </div>
+        {st.fit === 'fixed' && textOverflow && (
+          <div className="notice" data-testid="text-overflow">
+            고른 크기가 커서 글자가 카드 밖으로 넘쳐요. 크기를 줄이거나 자동 맞춤을 켜 주세요.
+            <div className="notice-actions">
+              <button
+                type="button"
+                className="btn small primary"
+                data-testid="fit-auto-on"
+                onClick={() => updateStyle({ fit: 'auto' })}
+              >
+                자동 맞춤 켜기
+              </button>
+            </div>
+          </div>
+        )}
+      </Section>
+
+      <Section title="글자 위치">
+        <Slider label="세로 위치" value={st.textOffsetY ?? 0} min={-220} max={220} suffix="px" testId="text-offset-y" onChange={(v) => updateStyle({ textOffsetY: v })} />
+        <Slider label="좌우 여백" value={st.paddingX} min={40} max={200} suffix="px" testId="padding-x" onChange={(v) => updateStyle({ paddingX: v })} />
+        <div className="hint">세로 위치는 글 덩어리를 통째로 올리고 내립니다(음수 = 위로). 레이아웃·장식을 바꿔도 값은 유지돼요.</div>
       </Section>
 
       <Section title="색">

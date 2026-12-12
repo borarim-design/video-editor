@@ -186,6 +186,8 @@ export function fitTitleSize(
   maxHeight: number,
   o: Omit<BlockOpts, 'size' | 'maxW'>,
 ): number {
+  // 자동 맞춤을 꺼 둔 장은 사용자가 고른 크기 그대로 그린다.
+  if (o.fixed) return base;
   let size = base;
   let guard = 0;
   while (size > 34 && guard < 26) {
@@ -204,7 +206,7 @@ interface ComposeResult {
 
 function compose(card: Card, st: ThemeStyle, box: Box, hlOn: boolean, scale: number): ComposeResult {
   const isBody = card.role === 'body';
-  const baseTitle = Math.round((isBody ? st.bodySize * 1.52 : st.titleSize) * scale);
+  const baseTitle = Math.round((isBody ? st.titleSize * BODY_TITLE_RATIO : st.titleSize) * scale);
   const bodySize = Math.round(st.bodySize * scale);
   const stroke = st.outline ? { color: st.outlineColor, width: st.outlineWidth } : null;
   const shadow = st.shadow
@@ -223,6 +225,7 @@ function compose(card: Card, st: ThemeStyle, box: Box, hlOn: boolean, scale: num
     shadow,
     rotate: st.titleRotate ?? 0,
     hollow: !!st.hollow,
+    fixed: isFixedFit(st),
   };
 
   const blocks: TextBlock[] = [];
@@ -266,17 +269,18 @@ function compose(card: Card, st: ThemeStyle, box: Box, hlOn: boolean, scale: num
 }
 
 export function placeBlocks(card: Card, st: ThemeStyle, box: Box, hlOn: boolean): TextBlock[] {
+  const fixed = isFixedFit(st);
   let scale = 1;
   let result = compose(card, st, box, hlOn, scale);
   const limit = box.h;
   let guard = 0;
-  while (result.total > limit && scale > 0.5 && guard < 18) {
+  while (!fixed && result.total > limit && scale > 0.5 && guard < 18) {
     scale *= 0.93;
     result = compose(card, st, box, hlOn, scale);
     guard += 1;
   }
-  // 짧은 장은 여백만 남지 않도록 글자를 조금 키운다
-  if (card.role === 'body' && result.total < limit * 0.52) {
+  // 짧은 장은 여백만 남지 않도록 글자를 조금 키운다 (자동 맞춤일 때만)
+  if (!fixed && card.role === 'body' && result.total < limit * 0.52) {
     let up = scale;
     let upGuard = 0;
     while (up < 1.34 && upGuard < 12) {
@@ -320,6 +324,7 @@ export function titleOpts(c: Ctx, over: Partial<Omit<BlockOpts, 'size' | 'maxW'>
       : null,
     rotate: st.titleRotate ?? 0,
     hollow: !!st.hollow,
+    fixed: isFixedFit(st),
     ...over,
   };
 }
@@ -338,6 +343,7 @@ export function bodyOpts(c: Ctx, over: Partial<Omit<BlockOpts, 'size' | 'maxW'>>
     shadow: st.shadow
       ? { color: st.shadowColor, blur: st.shadowBlur, offsetX: st.shadowOffsetX, offsetY: st.shadowOffsetY }
       : null,
+    fixed: isFixedFit(st),
     ...over,
   };
 }
@@ -356,9 +362,14 @@ export function fitText(
 }
 
 /** k(0.5~1) 배율로 만든 블록이 limit 안에 들어올 때까지 줄인다. */
-export function fitScale(build: (k: number) => { blocks: TextBlock[]; total: number }, limit: number): TextBlock[] {
+export function fitScale(
+  build: (k: number) => { blocks: TextBlock[]; total: number },
+  limit: number,
+  fixed = false,
+): TextBlock[] {
   let k = 1;
   let r = build(1);
+  if (fixed) return r.blocks;
   let guard = 0;
   while (r.total > limit && k > 0.52 && guard < 16) {
     k *= 0.93;
@@ -397,4 +408,12 @@ export function panelSurface(st: ThemeStyle): string {
 
 export function isBodyCard(card: Card): boolean {
   return card.role === 'body';
+}
+
+/** 본문 카드 제목은 표지보다 작다 — 사용자가 정한 제목 크기(px)에 이 비율을 곱한다. */
+export const BODY_TITLE_RATIO = 0.62;
+
+/** 글자 크기 자동 맞춤이 꺼져 있는가(`fixed`) */
+export function isFixedFit(st: { fit?: 'auto' | 'fixed' }): boolean {
+  return st.fit === 'fixed';
 }

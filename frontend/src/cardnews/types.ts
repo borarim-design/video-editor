@@ -242,7 +242,18 @@ export interface CardStyle {
   hollow?: boolean;
   /** 서브 태그 글꼴 family. 없으면 'Pretendard'. */
   subTagFont?: string;
+  /**
+   * 글자 크기 자동 맞춤. 없으면 'auto'.
+   * - `auto`: 글자가 카드 밖으로 넘치면 줄이고, 여백이 크면 조금 키운다(테마 초안 느낌).
+   * - `fixed`: 사용자가 고른 크기 그대로 — 늘리지도 줄이지도 않는다.
+   */
+  fit?: TextFit;
+  /** 글자 덩어리 세로 위치 미세조정 (px @1080, -220~220). 없으면 0. */
+  textOffsetY?: number;
 }
+
+/** 글자 크기를 카드에 맞춰 자동으로 맞출지(`auto`) 그대로 쓸지(`fixed`) */
+export type TextFit = 'auto' | 'fixed';
 
 /** 사진 스티커(PiP) 프레임 — 모두비 컷과 같은 4종 */
 export type PhotoStickerFrame = 'polaroid' | 'dashed' | 'rounded' | 'none';
@@ -278,6 +289,8 @@ export interface CardPhoto {
   width: number;
   rotation: number;
   frame: PhotoStickerFrame;
+  /** 0~90 (어둡게 %). 없으면 0 — 옛 저장본 호환. */
+  dim?: number;
 }
 
 /** 감성 위젯 — 카메라 뷰파인더 / 날짜 스탬프 / 여행 장소 카드 */
@@ -297,6 +310,11 @@ export interface Card {
   stickers?: BubbleSticker[];
   /** 카드 위에 얹는 사진 스티커(PiP) — 없으면 없음 */
   photos?: CardPhoto[];
+  /**
+   * 사용자가 직접 만진 스타일 항목 이름들(`CardStyle` 의 키).
+   * 테마를 다시 골라도 이 항목은 테마가 덮어쓰지 않는다 — 테마는 초안용.
+   */
+  touched?: string[];
 }
 
 export interface Watermark {

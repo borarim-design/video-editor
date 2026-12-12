@@ -216,6 +216,7 @@ function drawOne(
     ctx.fill();
     ctx.restore();
     drawImageRound(ctx, img, -w / 2, boxY + pad, w, h, Math.max(1, w * 0.006));
+    dimOverlay(ctx, -w / 2, boxY + pad, w, h, Math.max(1, w * 0.006), st.dim);
   } else if (st.frame === 'rounded') {
     const radius = Math.max(4, w * 0.07);
     ctx.save();
@@ -224,6 +225,7 @@ function drawOne(
     ctx.shadowOffsetY = Math.max(2, w * 0.012);
     drawImageRound(ctx, img, -w / 2, -h / 2, w, h, radius);
     ctx.restore();
+    dimOverlay(ctx, -w / 2, -h / 2, w, h, radius, st.dim);
     ctx.strokeStyle = rgbaFromHex(st.frameColor, 0.55);
     ctx.lineWidth = Math.max(1, w * 0.006);
     roundRect(ctx, -w / 2, -h / 2, w, h, radius);
@@ -238,6 +240,7 @@ function drawOne(
     }
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
     ctx.restore();
+    dimOverlay(ctx, -w / 2, -h / 2, w, h, 0, st.dim);
     if (st.frame === 'dashed') {
       const gap = Math.max(3, w * 0.035);
       const lw = Math.max(1.5, w * 0.009);
@@ -310,6 +313,32 @@ function drawImageRound(
   roundRect(ctx, x, y, w, h, r);
   ctx.clip();
   ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+}
+
+/**
+ * 사진 위 어둡게(딤) — 사진 영역에만 검은 오버레이를 얹는다(테두리는 그대로).
+ * 0~90% 를 0~0.9 알파로 쓴다. 배경 사진 딤(`PhotoAdjust.dim`)과 같은 규칙.
+ */
+function dimOverlay(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  dim: number | undefined,
+): void {
+  const a = Math.max(0, Math.min(0.9, (dim ?? 0) / 100));
+  if (a <= 0) return;
+  ctx.save();
+  ctx.fillStyle = `rgba(0, 0, 0, ${a})`;
+  if (r > 0.5) {
+    roundRect(ctx, x, y, w, h, r);
+    ctx.fill();
+  } else {
+    ctx.fillRect(x, y, w, h);
+  }
   ctx.restore();
 }
 

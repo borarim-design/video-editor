@@ -124,6 +124,10 @@ export function AutoPanel({
         <div className="hint" style={{ marginTop: 10 }}>
           썸네일 바에서 끌어서 순서를 바꾸거나, 아래 <b>+</b> 로 빈 장을 추가할 수 있어요.
         </div>
+        <div className="hint" style={{ marginTop: 6 }}>
+          <b>⧉ 복제</b>는 지금 장의 레이아웃·폰트·글자 크기·색·배경 사진(위치·어둡기까지)을 그대로 복사해요.
+          복제한 장에서 <b>사진 바꾸기</b>만 하면 같은 템플릿의 다음 장이 됩니다. 썸네일 오른쪽 위 ⧉ 로도 복제할 수 있어요.
+        </div>
       </Section>
     </>
   );

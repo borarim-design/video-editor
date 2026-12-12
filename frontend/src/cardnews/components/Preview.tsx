@@ -21,11 +21,14 @@ export function Preview({
   index,
   onStickerMove,
   onPhotoMove,
+  onOverflow,
 }: {
   doc: Doc;
   index: number;
   onStickerMove?: (id: string, x: number, y: number) => void;
   onPhotoMove?: (id: string, x: number, y: number) => void;
+  /** 글자가 카드 밖으로 넘치는지 — 고른 크기가 너무 클 때 패널이 알려 준다 */
+  onOverflow?: (overflow: boolean) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const layoutRef = useRef<CardLayout | null>(null);
@@ -51,6 +54,11 @@ export function Preview({
       if (!ctx) return;
       drawLayout(ctx, lay, 1);
       setReady(true);
+      // 고른 크기가 카드보다 크면 잘러 나간다 — 패널에 알려 준다(자동 맞춤일 때는 넘치지 않는다)
+      if (onOverflow) {
+        const spilled = lay.blocks.some((b) => b.top + b.height > lay.h - 2 || b.top < -2);
+        onOverflow(spilled);
+      }
     };
     drawRef.current = draw;
     draw();
@@ -62,7 +70,7 @@ export function Preview({
     return () => {
       cancelled = true;
     };
-  }, [doc, index]);
+  }, [doc, index, onOverflow]);
 
   // 사진은 data URL 로딩이 끝난 뒤에야 그려진다 — 로딩이 끝나는 순간 다시 그려 깜빡임 없이 붙인다.
   useEffect(

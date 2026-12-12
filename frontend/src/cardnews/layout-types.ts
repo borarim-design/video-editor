@@ -190,6 +190,11 @@ export interface BlockOpts {
   shadow: { color: string; blur: number; offsetX?: number; offsetY?: number } | null;
   rotate?: number;
   hollow?: boolean;
+  /**
+   * 글자 크기 자동 맞춤 — 참이면 넘쳐도 줄이지 않고 사용자가 고른 크기를 그대로 쓴다.
+   * (`CardStyle.fit === 'fixed'`)
+   */
+  fixed?: boolean;
 }
 
 export interface Ctx {
