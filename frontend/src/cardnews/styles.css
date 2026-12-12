@@ -1283,3 +1283,62 @@ input[type='range']::-moz-range-thumb {
     display: flex;
   }
 }
+
+/* ------------------------------------------------------------ 패턴 배경 108종 */
+.pat-chips {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+.pat-chip {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pat-chip.active {
+  border-color: var(--lime);
+  background: rgba(219, 254, 89, 0.16);
+  color: var(--text);
+}
+.pat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+@media (max-width: 380px) {
+  .pat-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.pat-cell {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  padding: 0;
+  aspect-ratio: 16 / 10;
+  background: #0c0e10;
+  line-height: 0;
+}
+.pat-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pat-cell.active {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 1px var(--lime) inset;
+}

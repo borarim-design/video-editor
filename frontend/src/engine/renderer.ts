@@ -16,6 +16,7 @@ import { DEFAULT_DECOR, DEFAULT_HOOK, DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRES
 import { drawStickers } from '../design-kit/stickers';
 import { drawBubbleStickers } from '../design-kit/bubbles';
 import { drawFrames, drawOverlays } from '../design-kit/widgets';
+import { getPatternImage } from '../design-kit/patterns';
 import type { Cue, HookTitle, ImageSticker, SubtitleStyle } from '../types';
 import {
   type Animation,
@@ -29,6 +30,7 @@ import { drawMaskEffect, type ShapeMask, type MaskShapeId } from './mask';
 import { VideoPool } from './media';
 import {
   type MaskDoc,
+  type ProjectBackground,
   type ProjectDoc,
   type Slot,
   type TextDoc,
@@ -171,6 +173,57 @@ function drawColorLayers(ctx: CanvasRenderingContext2D, W: number, H: number, gr
     ctx.fillStyle = layer.color;
     ctx.fillRect(0, 0, W, H);
   });
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------ 배경
+
+/**
+ * 클립 밑에 깔리는 영상 배경 — 없음(검정) / 단색 / 패턴 108종.
+ *
+ * 패턴은 1920×1080 원본을 cover 로 채운다(비율이 달라도 잘리기만 한다).
+ * 이미지가 아직 로드되지 않았으면 아무것도 그리지 않는다 — 검정 바탕이 남고,
+ * 로드가 끝나면 `subscribePatternLoaded` 구독(미리보기)이 다시 그린다.
+ */
+function drawBackground(
+  ctx: CanvasRenderingContext2D,
+  background: ProjectBackground | undefined,
+  W: number,
+  H: number,
+  filterOk: boolean,
+): void {
+  if (!background || background.kind === 'none') return;
+
+  if (background.kind === 'solid') {
+    ctx.save();
+    ctx.fillStyle = background.color || '#000000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    return;
+  }
+
+  const img = getPatternImage(background.src);
+  if (!img) return;
+  const cover = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+  const dw = img.naturalWidth * cover;
+  const dh = img.naturalHeight * cover;
+  const blur = Math.max(0, Math.min(40, background.blur ?? 0));
+  const dim = Math.max(0, Math.min(0.95, (background.dim ?? 0) / 100));
+
+  ctx.save();
+  if (blur > 0 && filterOk) {
+    // 가장자리가 투명하게 번지지 않도록 블러만큼 바깥까지 그린다.
+    const pad = blur * 2;
+    ctx.filter = `blur(${blur}px)`;
+    ctx.drawImage(img, (W - dw) / 2 - pad, (H - dh) / 2 - pad, dw + pad * 2, dh + pad * 2);
+    ctx.filter = 'none';
+  } else {
+    ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  }
+  if (dim > 0) {
+    ctx.fillStyle = `rgba(0,0,0,${dim})`;
+    ctx.fillRect(0, 0, W, H);
+  }
   ctx.restore();
 }
 
@@ -366,6 +419,10 @@ export function renderFrame(opts: RenderOptions): RenderReport {
   ctx.filter = 'none';
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
+
+  const filterOkBg = canvasFilterSupported();
+  // 영상 배경 — 클립보다 아래. 클립이 화면을 다 덮고 있으면 그대로 가려진다.
+  drawBackground(ctx, project.background, W, H, filterOkBg);
 
   const slots = layoutSlots(project.clips);
   const visible = visibleSlotsAt(slots, t);

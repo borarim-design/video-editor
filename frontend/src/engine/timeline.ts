@@ -199,6 +199,27 @@ export interface ChangeLogEntry {
   detail: string;
 }
 
+/**
+ * 영상 배경 — 클립 밑에 깔리는 바탕.
+ *
+ * 기본(필드 없음)은 지금까지처럼 검정이다. `solid` 는 한 색, `pattern` 은
+ * `design-kit/patterns` 의 108종 패턴 이미지(1920×1080)를 cover 로 깐다.
+ * 옛 저장본에는 이 필드가 없으므로 `kind` 를 생략한 것과 같게 다룬다.
+ */
+export interface ProjectBackground {
+  kind: 'none' | 'solid' | 'pattern';
+  /** solid 일 때의 색 */
+  color?: string;
+  /** pattern 일 때 이미지 경로(`…/patterns/01-flower.png`) */
+  src?: string;
+  /** 사람이 알아볼 이름(패턴 컬러셋·무늬) — 시트 표시용 */
+  name?: string;
+  /** 0~90 — 패턴을 어둡게 덮는 정도(%) */
+  dim?: number;
+  /** 0~20 — 패턴 흐림(px @1080) */
+  blur?: number;
+}
+
 export interface ProjectDoc {
   name: string;
   /** 촬영 폴더 원본 라이브러리(초안 생성·대체 후보의 재료) */
@@ -226,6 +247,8 @@ export interface ProjectDoc {
   overlays?: OverlayState;
   /** 클립 사이 무음 기본값 등 */
   masterVolume: number;
+  /** 영상 배경(없으면 검정) — 옛 프로젝트 호환을 위해 선택 필드 */
+  background?: ProjectBackground;
 }
 
 export interface Slot {
@@ -497,5 +520,6 @@ export function emptyProject(width = 1080, height = 1920): ProjectDoc {
     memo: '',
     presetId: null,
     log: [],
+    background: { kind: 'none' },
   };
 }

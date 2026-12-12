@@ -13,6 +13,7 @@
 import { VideoPool } from './media';
 import { renderFrame } from './renderer';
 import { layoutSlots, totalDuration, type ProjectDoc } from './timeline';
+import { preloadPatternImage } from '../design-kit/patterns';
 
 const AUDIO_CODECS = [
   'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
@@ -111,6 +112,13 @@ export async function exportVideo(opts: ExportOptions): Promise<ExportResult> {
   const sources = Array.from(new Set(project.clips.map((c) => c.srcUrl)));
   opts.onProgress?.(0, '영상을 준비하는 중…');
   await Promise.all(sources.map((src) => pool.prepare(src)));
+
+  // 배경 패턴은 캔버스에 바로 그려야 하므로 이미지가 올라올 때까지 기다린다.
+  const bg = project.background;
+  if (bg?.kind === 'pattern' && bg.src) {
+    opts.onProgress?.(0, '배경 패턴을 준비하는 중…');
+    await preloadPatternImage(bg.src);
+  }
 
   const wantClipAudio = project.clips.some((c) => c.hasAudio && !c.muted && c.volume > 0);
   const wantLayerAudio = project.audio.some((a) => !a.muted && a.volume > 0);

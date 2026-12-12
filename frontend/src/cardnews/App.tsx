@@ -392,7 +392,7 @@ export default function App() {
               />
             )}
             {tab === 'design' && (
-              <ThemePanel doc={doc} index={index} updateStyle={updateStyle} onApplyTheme={onApplyTheme} notify={notify} />
+              <ThemePanel doc={doc} index={index} updateStyle={updateStyle} updateDoc={updateDoc} onApplyTheme={onApplyTheme} notify={notify} />
             )}
             {tab === 'text' && (
               <TextPanel

@@ -1,21 +1,25 @@
-import { useRef } from 'react';
-import type { Card, CardStyle, Doc } from '../../types';
+import { useRef, useState } from 'react';
+import type { Card, CardStyle, Doc, PhotoAdjust } from '../../types';
 import { getTheme, THEMES } from '../../themes';
-import { readImageFile } from '../../images';
+import { readImageFile, preloadImage } from '../../images';
+import { PATTERN_KINDS, PATTERNS, isPatternSrc, patternBySrc, type PatternKind } from '../../../design-kit/patterns';
 import { Section, Slider, ColorField, Segmented } from '../ui';
 
-type BgMode = 'theme' | 'solid' | 'gradient' | 'photo';
+type BgMode = 'theme' | 'solid' | 'gradient' | 'photo' | 'pattern';
 
 export function ThemePanel({
   doc,
   index,
   updateStyle,
+  updateDoc,
   onApplyTheme,
   notify,
 }: {
   doc: Doc;
   index: number;
   updateStyle: (patch: Partial<CardStyle>) => void;
+  /** 배경 패턴을 전체 장에 한 번에 — App 이 문서 단위로 처리한다 */
+  updateDoc?: (patch: Partial<Doc>) => void;
   onApplyTheme: (themeId: string) => void;
   notify: (msg: string) => void;
 }) {
@@ -25,20 +29,61 @@ export function ThemePanel({
   const theme = getTheme(doc.themeId);
   const t = theme.style;
 
+  /** 패턴 탭에서 마지막으로 고른 무늬 필터 — 카드를 넘겨도 유지한다 */
+  const [patternKind, setPatternKind] = useState<PatternKind | 'all'>('all');
+
   const isThemeBg =
     st.bgType !== 'photo' &&
     st.bgType === t.bgType &&
     (st.bgType === 'solid' ? st.bgSolid === t.bgSolid : st.gradFrom === t.gradFrom && st.gradTo === t.gradTo);
 
-  const mode: BgMode = st.bgType === 'photo' ? 'photo' : isThemeBg ? 'theme' : (st.bgType as BgMode);
+  const photoIsPattern = st.bgType === 'photo' && isPatternSrc(st.photo?.src);
+  const currentPattern = photoIsPattern ? patternBySrc(st.photo?.src) : null;
+
+  const mode: BgMode = photoIsPattern ? 'pattern' : st.bgType === 'photo' ? 'photo' : isThemeBg ? 'theme' : (st.bgType as BgMode);
+
+  const patternList = patternKind === 'all' ? PATTERNS : PATTERNS.filter((p) => p.patternId === patternKind);
+
+  /** 패턴 하나를 이 장의 사진 배경으로 얹는다(사진 배경과 같은 렌더 경로). */
+  const applyPattern = (src: string, target: 'card' | 'all' = 'card') => {
+    const photo: PhotoAdjust = {
+      src,
+      scale: 100,
+      offsetX: 0,
+      offsetY: 0,
+      dim: st.photo?.dim ?? 0,
+      blur: 0,
+    };
+    void preloadImage(src).catch(() => undefined);
+    if (target === 'all' && updateDoc) {
+      updateDoc({
+        cards: doc.cards.map((c) => ({
+          ...c,
+          style: {
+            ...c.style,
+            bgType: 'photo',
+            photo: { ...photo, dim: c.style.photo?.dim ?? 0 },
+          },
+        })),
+      });
+      return;
+    }
+    updateStyle({ bgType: 'photo', photo });
+  };
 
   const chooseMode = (m: BgMode) => {
     if (m === 'theme') updateStyle({ bgType: t.bgType, bgSolid: t.bgSolid, gradFrom: t.gradFrom, gradTo: t.gradTo, gradAngle: t.gradAngle });
     if (m === 'solid') updateStyle({ bgType: 'solid', bgSolid: st.bgSolid === t.bgSolid ? '#FFFFFF' : st.bgSolid });
     if (m === 'gradient') updateStyle({ bgType: 'gradient' });
     if (m === 'photo') {
-      if (st.photo) updateStyle({ bgType: 'photo' });
+      // 패턴이 깔려 있었다면 사진 올리기로 넘어간다.
+      if (st.photo && !photoIsPattern) updateStyle({ bgType: 'photo' });
       else fileRef.current?.click();
+    }
+    if (m === 'pattern') {
+      if (photoIsPattern) return;
+      const first = currentPattern ?? PATTERNS[0];
+      applyPattern(first.src);
     }
   };
 
@@ -86,7 +131,7 @@ export function ThemePanel({
           })}
         </div>
         <div className="hint" style={{ marginTop: 8 }}>
-          테마를 고르면 {doc.cards.length}장 전체의 배경·폰트·색이 한 번에 바뀝니다. 사진 배경은 그대로 둡니다.
+          테마를 고르면 {doc.cards.length}장 전체의 배경·폰트·색이 한 번에 바뀝니다. 사진·패턴 배경은 그대로 둡니다.
         </div>
       </Section>
 
@@ -95,11 +140,13 @@ export function ThemePanel({
           <Segmented<BgMode>
             value={mode}
             onChange={chooseMode}
+            testId="bg-mode"
             options={[
               { value: 'theme', label: '테마' },
               { value: 'solid', label: '단색' },
               { value: 'gradient', label: '그라데이션' },
               { value: 'photo', label: '사진' },
+              { value: 'pattern', label: '패턴' },
             ]}
           />
         </div>
@@ -123,6 +170,68 @@ export function ThemePanel({
             </div>
             <Slider label="각도" value={st.gradAngle} min={0} max={360} suffix="°" onChange={(v) => updateStyle({ gradAngle: v, bgType: 'gradient' })} />
           </>
+        )}
+
+        {mode === 'pattern' && (
+          <div data-testid="pattern-panel">
+            <div className="pat-chips" data-testid="pattern-chips">
+              <button
+                type="button"
+                className={`pat-chip ${patternKind === 'all' ? 'active' : ''}`}
+                data-testid="pattern-kind-all"
+                onClick={() => setPatternKind('all')}
+              >
+                전체
+              </button>
+              {PATTERN_KINDS.map((k) => (
+                <button
+                  key={k.id}
+                  type="button"
+                  className={`pat-chip ${patternKind === k.id ? 'active' : ''}`}
+                  data-testid={`pattern-kind-${k.id}`}
+                  onClick={() => setPatternKind(k.id)}
+                >
+                  {k.name}
+                </button>
+              ))}
+            </div>
+
+            <div className="pat-grid" data-testid="pattern-grid">
+              {patternList.map((pat) => {
+                const active = st.photo?.src === pat.src;
+                return (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    className={`pat-cell ${active ? 'active' : ''}`}
+                    data-testid={`pattern-${pat.id}`}
+                    title={`${pat.colorName} · ${pat.patternName}`}
+                    onClick={() => applyPattern(pat.src)}
+                  >
+                    <img src={pat.thumb} alt={`${pat.colorName} ${pat.patternName}`} loading="lazy" decoding="async" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="row" style={{ marginTop: 8 }}>
+              <button type="button" className="btn primary" data-testid="pattern-apply-all" onClick={() => st.photo && applyPattern(st.photo.src, 'all')}>
+                이 패턴을 전체 {doc.cards.length}장에
+              </button>
+            </div>
+
+            {st.photo && (
+              <>
+                <div className="hint" data-testid="pattern-selected" style={{ marginBottom: 6 }}>
+                  지금 배경: {currentPattern ? `${currentPattern.colorName} · ${currentPattern.patternName}` : '패턴'} · 모두 {PATTERNS.length}종
+                </div>
+                <Slider label="확대" value={st.photo.scale} min={100} max={320} suffix="%" onChange={(v) => updateStyle({ photo: { ...st.photo!, scale: v } })} />
+                <Slider label="어둡게" value={st.photo.dim} min={0} max={90} suffix="%" onChange={(v) => updateStyle({ photo: { ...st.photo!, dim: v } })} testId="pattern-dim" />
+                <Slider label="흐림" value={st.photo.blur} min={0} max={14} onChange={(v) => updateStyle({ photo: { ...st.photo!, blur: v } })} testId="pattern-blur" />
+              </>
+            )}
+            <div className="hint">패턴 위에 글자가 묻히면 ‘어둡게’를 15~30% 정도 두세요. 내보낸 PNG 에도 그대로 들어갑니다.</div>
+          </div>
         )}
 
         {mode === 'photo' && (

@@ -4,6 +4,7 @@ import { outputGeometry } from '../lib/layout';
 import { renderFrame, maskAt } from '../engine/renderer';
 import { layoutSlots, visibleSlotsAt } from '../engine/timeline';
 import { bubbleBoxes } from '../design-kit/bubbles';
+import { preloadPatternImage, subscribePatternLoaded } from '../design-kit/patterns';
 import { formatTime } from '../lib/format';
 
 /**
@@ -93,10 +94,17 @@ export function PreviewStage({ compact = false }: { compact?: boolean }) {
     });
   }, [subscribe, draw]);
 
-  // 프로젝트가 바뀌면(자막·모자이크·필터 편집) 같은 시각을 다시 그린다.
+  // 프로젝트가 바뀌면(자막·모자이크·필터·배경 편집) 같은 시각을 다시 그린다.
   useEffect(() => {
     draw(getTime());
   }, [project, draft, getTime, draw, selectedMaskId, selectedTextId]);
+
+  // 배경 패턴은 이미지가 로드된 뒤에야 캔버스에 그려진다 — 골랐을 때 바로 올리고, 로드되면 다시 그린다.
+  useEffect(() => {
+    void preloadPatternImage(project.background?.kind === 'pattern' ? project.background.src : null);
+  }, [project.background?.kind, project.background?.src]);
+
+  useEffect(() => subscribePatternLoaded(() => draw(getTime())), [draw, getTime]);
 
   // 클립이 추가되면 첫 프레임을 미리 받아 둔다.
   useEffect(() => {

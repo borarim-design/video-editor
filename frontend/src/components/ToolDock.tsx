@@ -15,6 +15,7 @@ import { LookSheet, TransitionSheet } from './sheets/LookSheet';
 import { ClipSheet } from './sheets/ClipSheet';
 import { ExportSheet } from './sheets/ExportSheet';
 import { ModooviSheet } from './modoovi/ModooviSheet';
+import { BgSheet } from './sheets/BgSheet';
 
 export type SheetId =
   | 'media'
@@ -22,6 +23,7 @@ export type SheetId =
   | 'hook'
   | 'mask'
   | 'look'
+  | 'bg'
   | 'transition'
   | 'sticker'
   | 'audio'
@@ -37,6 +39,7 @@ const TOOLS: { id: Exclude<SheetId, null | 'clip' | 'transition' | 'export' | 'a
   { id: 'hook', label: '후킹', icon: '🔥' },
   { id: 'mask', label: '모자이크', icon: '🩹' },
   { id: 'look', label: '필터', icon: '🎨' },
+  { id: 'bg', label: '배경', icon: '🖼️' },
   { id: 'sticker', label: '스티커', icon: '⭐' },
   { id: 'audio', label: '오디오', icon: '🎵' },
   { id: 'ai', label: '모두비', icon: '✨' },
@@ -183,6 +186,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
           {sheet === 'hook' ? <TextSheet onClose={close} hookMode /> : null}
           {sheet === 'mask' ? <MaskSheet onClose={close} /> : null}
           {sheet === 'look' ? <LookSheet onClose={close} /> : null}
+          {sheet === 'bg' ? <BgSheet onClose={close} /> : null}
           {sheet === 'transition' ? <TransitionSheet onClose={close} /> : null}
           {sheet === 'sticker' ? <StickerSheet onClose={close} /> : null}
           {sheet === 'audio' ? <AudioSheet onClose={close} /> : null}
@@ -353,7 +357,7 @@ export function ToolDock({ sheet, setSheet }: { sheet: SheetId; setSheet: (id: S
       {!open && anySelection ? <TrimBar /> : null}
 
       <nav
-        className="mx-auto grid w-full max-w-[560px] shrink-0 grid-cols-8 gap-0.5 border-t border-studio-700/80 bg-studio-950/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5"
+        className="mx-auto grid w-full max-w-[600px] shrink-0 grid-cols-9 gap-0.5 border-t border-studio-700/80 bg-studio-950/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5"
         data-testid="tool-dock"
       >
         {TOOLS.map((tool) => (
