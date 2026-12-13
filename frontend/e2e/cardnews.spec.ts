@@ -7,7 +7,7 @@ const PHOTO = path.join(HERE, 'fixtures', 'photo.jpg');
 
 /**
  * 카드뉴스 모드 회귀 — 통합 앱 안에서 기존 기능이 그대로 도는지 확인한다.
- * 자동 생성 · 테마 7종 · 레이아웃 9종 · 말풍선 스티커 · 배경(사진) ·
+ * 자동 생성 · 테마 6종 · 레이아웃 9종 · 말풍선 스티커 · 배경(사진) ·
  * PNG 저장 · 클립보드 이미지 복사 · 위젯 · 사진 스티커(PiP).
  */
 
@@ -38,11 +38,11 @@ test('카드뉴스 모드 — 생성·테마·레이아웃·스티커·내보내
   if (await confirm.isVisible().catch(() => false)) await confirm.click();
   await expect(page.getByTestId('card-count')).toContainText('5장');
 
-  // 2) 테마 7종(기존 6 + 민트) 모두 그려진다
+  // 2) 테마 6종(파스텔 웨딩 삭제 후) 모두 그려진다
   await page.getByTestId('tab-design').click();
   const themes = page.getByTestId('theme-grid').locator('button');
-  await expect(themes).toHaveCount(7);
-  for (const id of ['taptap', 'charcoal', 'editorial', 'pastel', 'handwriting', 'mint']) {
+  await expect(themes).toHaveCount(6);
+  for (const id of ['taptap', 'charcoal', 'editorial', 'retro', 'handwriting', 'mint']) {
     const button = page.locator(`[data-testid="theme-${id}"]`);
     if (await button.count()) {
       await button.click();

@@ -410,4 +410,9 @@ frontend/src/
   (`unified` 모드 전환, `cardnews` 생성·테마 7·레이아웃 9·스티커·PNG·클립보드 image/png,
   `mint` 표지·본문·진행 바, `style-decor` 말풍선·빈속·글로우·프레임, 기존 영상 회귀 5종)
   — 콘솔 에러 0건
-- 화면: `downloads/모두비-스튜디오-통합/` 17장
+
+### 14.7 테마 정리 (2026-12-13)
+
+- `파스텔 웨딩`(핑크 크림 그라데이션 + blob 장식) 테마를 보라님 요청으로 삭제했다. 지금 테마는 6종
+  (`taptap` · `charcoal` · `editorial` · `retro` · `handwriting` · `mint`)이다.
+- `Deco` 의 `blob` 타입과 그리기 코드는 다른 테마가 쓰지 않게 됐지만 옛 저장본 호환을 위해 남겼다.
