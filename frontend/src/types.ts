@@ -45,7 +45,14 @@ export type Preset =
   | 'crop-box-black'
   | 'crop-box-white'
   | 'crop-burst'
-  | 'crop-sparkle';
+  | 'crop-sparkle'
+  /** 오뜨 캡컷 자막 세트(2026-12-16) — 형광연두·크림레몬·도트 배지·버건디 박스·마젠타·발레코어 */
+  | 'ohtteu-lime-neon'
+  | 'ohtteu-cream-label'
+  | 'ohtteu-sky-dot'
+  | 'ohtteu-burgundy-box'
+  | 'ohtteu-magenta-outline'
+  | 'ohtteu-ballet-pastel';
 export type Aspect = 'original' | '9:16' | '1:1' | '16:9' | '4:5' | '3:4';
 export type MaskMode = 'blur' | 'pixelate';
 export type MaskShape = 'rect' | 'ellipse' | 'circle';
@@ -222,6 +229,13 @@ export type HookPreset =
   | 'crop-capsule'
   | 'crop-burst-badge'
   | 'crop-asterisk'
+  /** 오뜨 캡컷 자막 세트(2026-12-16) — 드라이브 `[오뜨] 캡컷 자막 세트 공유` */
+  | 'ohtteu-y2k-walk'
+  | 'ohtteu-cafe-dot'
+  | 'ohtteu-tokyo-emoji'
+  | 'ohtteu-kitsch-burgundy'
+  | 'ohtteu-neon-pink'
+  | 'ohtteu-ballet-pastel'
   | 'plain';
 
 /** 줄 배경 바 모양 — 둥근 형광펜 바 / 찢어진 종이 조각 */
@@ -318,6 +332,27 @@ export interface HookBubbleTitle {
 }
 
 /**
+ * 회전한 흰 원형 이모지 스티커 — 2026-12-16 오뜨 캡컷 자막 세트의 ✈️ · 😇 · 🛍️ · 👚 데코.
+ * 캡컷은 흰 원(둥글기 1.0)에 이모지를 얹어 12~18° 돌려 사진 옆에 붙였다.
+ */
+export interface HookEmoji {
+  /** 이모지 글자(1~2자, 예: ✈️) */
+  text: string;
+  /** 원 중심 x — 프레임 폭 대비(0~1) */
+  x: number;
+  /** 원 중심 y — 프레임 높이 대비(0~1) */
+  y: number;
+  /** 기울기(도) */
+  rotate: number;
+  /** 원 지름 — 제목 글자 크기 대비 배율 */
+  scale: number;
+  /** 원 테두리 색 — 'none' 이면 테두리 없이 흰 원만 */
+  border: string;
+  /** 테두리 두께 — 제목 글자 크기 대비 배율 */
+  borderWidth: number;
+}
+
+/**
  * 후킹 타이틀 장식(레퍼런스 템플릿 반영).
  * 캔버스와 내보내기가 같은 값을 보도록 순수 데이터로만 둔다.
  */
@@ -363,6 +398,10 @@ export interface HookDecor {
   sparkles?: boolean;
   /** 글자 뒤 부드러운 그림자(0~1) */
   textShadow?: number;
+  /** 글자 뒤 그림자 색 — 없으면 검정. 오뜨 키치 명조의 버건디 그림자에 쓴다. */
+  textShadowColor?: string;
+  /** 회전한 흰 원형 이모지 데코(오뜨 도쿄·잘산템) — 없으면 안 그린다 */
+  emoji?: HookEmoji | null;
   /** 제목 전체를 감싸는 말풍선 카드 — 없으면 안 그린다 */
   bubbleTitle?: HookBubbleTitle | null;
   /** 제목 아래 붙는 라벨 박스(민트 박스 템플릿의 하단 '프롬프트 공개') */

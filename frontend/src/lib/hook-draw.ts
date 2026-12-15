@@ -4,7 +4,7 @@
 import type { HookTitle, MintHeader, SpeedLines } from '../types';
 import { fontFamilyName } from '../design-kit/fonts';
 import { drawBubbleCard } from '../design-kit/bubbles';
-import { drawLabel, drawLabelSparks, labelPath, burstLabelPath } from '../design-kit/labels';
+import { drawLabel, drawLabelSparks, drawEmojiBadge, labelPath, burstLabelPath } from '../design-kit/labels';
 import { hookDecorOf } from '../design-kit/presets';
 import {
   SPACE_ADVANCE,
@@ -195,6 +195,18 @@ export function drawHook(
     drawHookTag(ctx, hook, decor.tag, W, lay.blockTop, lay.fontPx);
   }
 
+  // 회전한 흰 원형 이모지 데코(오뜨 ✈️ · 🛍️) — 제목 글자 아래에 깔린다
+  if (decor.emoji && decor.emoji.text.trim()) {
+    drawEmojiBadge(ctx, decor.emoji.x * W, decor.emoji.y * H, {
+      text: decor.emoji.text,
+      size: Math.max(12, lay.fontPx * Math.max(0.4, decor.emoji.scale)),
+      rotate: decor.emoji.rotate,
+      fill: '#FFFFFF',
+      border: decor.emoji.border,
+      borderWidth: Math.max(0, decor.emoji.borderWidth) * lay.fontPx,
+    });
+  }
+
   const strokeW = hook.strokeWidth * lay.fontPx;
   const labelPad = lay.fontPx * 0.22;
   const bracketAccent = { color: hook.accent, extraStroke: lay.fontPx * 0.035 };
@@ -330,7 +342,11 @@ export function drawHook(
     const glow = Math.max(0, Math.min(1, hook.glow ?? 0));
     if (decor.textShadow && decor.textShadow > 0.01 && glow < 0.01) {
       ctx.save();
-      ctx.shadowColor = `rgba(0,0,0,${Math.min(0.6, decor.textShadow * 0.55)})`;
+      // 그림자 색 — 오뜨 키치 명조처럼 브랜드 색 그림자를 쓰는 프리셋이 있다
+      const ink = decor.textShadowColor
+        ? rgba(decor.textShadowColor, Math.min(0.6, decor.textShadow * 0.55))
+        : `rgba(0,0,0,${Math.min(0.6, decor.textShadow * 0.55)})`;
+      ctx.shadowColor = ink;
       ctx.shadowBlur = linePx * 0.22 * (0.6 + decor.textShadow);
       ctx.shadowOffsetY = linePx * 0.05;
       drawHookWords(ctx, words, widths, space, -total / 2, linePx * 0.35,

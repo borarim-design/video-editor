@@ -5,7 +5,7 @@ import { getImage } from './images';
 import { mix } from './colors';
 import { drawOverlays } from '../design-kit/widgets';
 import { drawStickers } from '../design-kit/stickers';
-import { drawLabel, drawLabelSparks } from '../design-kit/labels';
+import { drawLabel, drawEmojiBadge, drawLabelSparks } from '../design-kit/labels';
 import { overlaysFor, photoStickersFrom } from './widgets';
 
 type Ctx = CanvasRenderingContext2D;
@@ -317,6 +317,17 @@ export function drawLayout(ctx: Ctx, lay: CardLayout, scale = 1) {
     });
   }
   for (const s of lay.rects) fillRectShape(ctx, s);
+  // 회전한 흰 원형 이모지 데코 — 글자 아래에 깔린다(오뜨 도쿄·잘산템)
+  if (lay.emoji) {
+    drawEmojiBadge(ctx, (lay.emoji.x / 100) * lay.w, (lay.emoji.y / 100) * lay.h, {
+      text: lay.emoji.text,
+      size: lay.emoji.size,
+      rotate: lay.emoji.rotate,
+      fill: '#FFFFFF',
+      border: lay.emoji.border,
+      borderWidth: lay.emoji.border && lay.emoji.border !== 'none' ? Math.max(2, lay.emoji.size * 0.05) : 0,
+    });
+  }
   for (const b of lay.bubbles) drawBubbleShape(ctx, b);
   for (const b of lay.blocks) drawBlock(ctx, b, lay.accent, lay.accentText);
   for (const c of lay.chips) drawChip(ctx, c);

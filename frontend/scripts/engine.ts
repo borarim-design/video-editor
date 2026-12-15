@@ -32,6 +32,11 @@ import {
   newBubble,
 } from '../src/design-kit/bubbles';
 import { DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from '../src/design-kit/presets';
+import { CAPTION_PRESETS, captionPreset } from '../src/design-kit/presets';
+import { LABEL_PALETTES, labelPalette } from '../src/design-kit/labels';
+import { SUB_TAG_STYLES } from '../src/cardnews/types';
+import { THEMES, getTheme } from '../src/cardnews/themes';
+import { captionPatch } from '../src/cardnews/captions';
 import { hookTextPatch, subtitleTextPatch } from '../src/lib/hook-presets';
 import { computeLayout } from '../src/lib/layout';
 import type { TextDoc } from '../src/engine/timeline';
@@ -829,6 +834,132 @@ test('자간: 음수면 줄 너비·박스 너비가 줄고, 0이면 기존 너�
   // 토큰 x 간격에도 자간이 반영된다
   const [t0, t1] = tight.lines[0].tokens;
   assert.ok(t1.x - (t0.x + t0.w) < 100 * 0.3, '단어 사이 간격도 자간만큼 좁아진다');
+});
+
+// ---------------------------------------------------------------- 오뜨 캡컷 자막 세트
+test('오뜨: 타이틀 6종이 고유 id · 샘플 문구 · 장식을 갖는다', () => {
+  const ids = [
+    'ohtteu-y2k-walk',
+    'ohtteu-cafe-dot',
+    'ohtteu-tokyo-emoji',
+    'ohtteu-kitsch-burgundy',
+    'ohtteu-neon-pink',
+    'ohtteu-ballet-pastel',
+  ];
+  for (const id of ids) {
+    const def = HOOK_PRESETS.find((p) => p.id === id);
+    assert.ok(def, `타이틀 ${id} 가 있어야 한다`);
+    assert.ok(def.sampleTitle.trim().length > 0, `${id} 샘플 문구`);
+    assert.ok(def.name.includes('오뜨'), `${id} 이름에 출처`);
+  }
+  // 로컬 산책 Y2K — 기울인 라임 라벨(-8°) + 라벤더·흰 줄별 외곽선
+  const y2k = HOOK_PRESETS.find((p) => p.id === 'ohtteu-y2k-walk')!;
+  assert.equal(y2k.style.decor?.tag?.background, '#BBFF9C');
+  assert.equal(y2k.style.decor?.tag?.rotate, -8);
+  assert.deepEqual(y2k.style.decor?.lineStrokeColors, ['#E2BEFF', '#FFFFFF']);
+  assert.equal(y2k.style.font, 'hankyoreh');
+  // 느좋 카페 — 시간 배지는 갈무리(Galmuri) 도트 글꼴
+  const dot = HOOK_PRESETS.find((p) => p.id === 'ohtteu-cafe-dot')!;
+  assert.equal(dot.style.decor?.tag?.font, 'galmuri');
+  assert.equal(dot.style.decor?.tag?.background, '#CBFAFB');
+  // 도쿄 · 잘산템 — 회전한 흰 원 이모지 데코
+  const tokyo = HOOK_PRESETS.find((p) => p.id === 'ohtteu-tokyo-emoji')!;
+  assert.equal(tokyo.style.decor?.emoji?.text, '✈️');
+  assert.ok(Math.abs(tokyo.style.decor?.emoji?.rotate ?? 0) > 10, '이모지를 돌려 붙인다');
+  const pink = HOOK_PRESETS.find((p) => p.id === 'ohtteu-neon-pink')!;
+  assert.equal(pink.style.decor?.emoji?.text, '🛍️');
+  assert.notEqual(pink.style.decor?.emoji?.border, 'none', '잘산템 이모지는 핑크 테두리');
+  // 키치 명조 — 마지막 줄은 버건디 네모 박스, 그림자는 버건디
+  const kitsch = HOOK_PRESETS.find((p) => p.id === 'ohtteu-kitsch-burgundy')!;
+  assert.equal(kitsch.style.decor?.labelBox, true);
+  assert.equal(kitsch.style.decor?.labelBoxColor, '#D2386C');
+  assert.equal(kitsch.style.decor?.textShadowColor, '#D2386C');
+  // 발레코어 — 더스티핑크·라임 바
+  const ballet = HOOK_PRESETS.find((p) => p.id === 'ohtteu-ballet-pastel')!;
+  assert.equal(ballet.style.decor?.bars, true);
+  assert.deepEqual(ballet.style.decor?.barColors, ['#E6CAD5', '#C2FFA6']);
+});
+
+test('오뜨: 자막 6종이 색·외곽선·박스를 정하고 TextDoc 으로 내려간다', () => {
+  const ids = [
+    'ohtteu-lime-neon',
+    'ohtteu-cream-label',
+    'ohtteu-sky-dot',
+    'ohtteu-burgundy-box',
+    'ohtteu-magenta-outline',
+    'ohtteu-ballet-pastel',
+  ];
+  for (const id of ids) {
+    const def = PRESETS.find((p) => p.id === id);
+    assert.ok(def, `자막 ${id} 가 있어야 한다`);
+    assert.ok(def.style.color || def.style.boxColor, `${id} 는 글자색이나 박스를 정한다`);
+  }
+
+  // 외곽선 자막 — 형광연두 / 마젠타
+  const lime = subtitleTextPatch(PRESETS.find((p) => p.id === 'ohtteu-lime-neon')!, sampleText());
+  assert.equal(lime.color, '#C2FFA6');
+  assert.equal(lime.strokeColor, '#000000');
+  assert.ok((lime.strokeWidth ?? 0) > 0.1);
+  const magenta = subtitleTextPatch(PRESETS.find((p) => p.id === 'ohtteu-magenta-outline')!, sampleText());
+  assert.equal(magenta.color, '#FF01B4');
+
+  // 박스 자막 — 파스텔하늘 도트 배지 / 버건디 박스
+  const sky = subtitleTextPatch(PRESETS.find((p) => p.id === 'ohtteu-sky-dot')!, sampleText());
+  assert.equal(sky.boxColor, '#CBFAFB');
+  assert.equal(sky.boxOpacity, 1);
+  assert.equal(sky.font, 'galmuri');
+  const burgundy = subtitleTextPatch(PRESETS.find((p) => p.id === 'ohtteu-burgundy-box')!, sampleText());
+  assert.equal(burgundy.boxColor, '#D2386C');
+  assert.equal(burgundy.color, '#D0F1FF');
+
+  // 줄별 파스텔 박스 — 발레코어
+  const ballet = subtitleTextPatch(PRESETS.find((p) => p.id === 'ohtteu-ballet-pastel')!, sampleText());
+  assert.equal(ballet.lineBox, 'per-line');
+  assert.deepEqual(ballet.lineBoxColors, ['#E6CAD5', '#C2FFA6']);
+});
+
+test('오뜨: 타이틀 패치가 줄별 색·외곽선·이모지·버건디 그림자를 실어 보낸다', () => {
+  const base = sampleText({ hook: true });
+  const y2k = hookTextPatch(HOOK_PRESETS.find((p) => p.id === 'ohtteu-y2k-walk')!, base);
+  assert.equal(y2k.text, '망원동\n비밀산책코스');
+  assert.equal(y2k.font, 'hankyoreh');
+  assert.deepEqual(y2k.hookStyle?.decor?.lineStrokeColors, ['#E2BEFF', '#FFFFFF']);
+  assert.equal(y2k.hookStyle?.decor?.tag?.rotate, -8);
+
+  const tokyo = hookTextPatch(HOOK_PRESETS.find((p) => p.id === 'ohtteu-tokyo-emoji')!, base, { keepText: true });
+  assert.equal(tokyo.hookStyle?.decor?.emoji?.text, '✈️');
+  assert.ok(tokyo.hookStyle?.decor?.footTag, '도쿄 타이틀은 아래 흰 알약 배지를 단다');
+
+  const kitsch = hookTextPatch(HOOK_PRESETS.find((p) => p.id === 'ohtteu-kitsch-burgundy')!, base, { keepText: true });
+  assert.equal(kitsch.hookStyle?.decor?.textShadowColor, '#D2386C');
+  assert.equal(kitsch.hookStyle?.decor?.labelBoxColor, '#D2386C');
+});
+
+test('오뜨 카드뉴스: 테마 12 · 자막 스타일 15 · 라벨 팔레트 14 · 서브 태그 10', () => {
+  assert.equal(THEMES.length, 12);
+  for (const id of ['ohtteu-y2k', 'ohtteu-cafe', 'ohtteu-tokyo', 'ohtteu-kitsch', 'ohtteu-neon-pink', 'ohtteu-ballet']) {
+    const t = getTheme(id);
+    assert.equal(t.id, id, `테마 ${id}`);
+    // 보라님이 싫어하는 동글동글 파스텔 blob 배경은 쓰지 않는다
+    assert.notEqual(t.deco, 'blob', `${id} 는 blob 배경 금지`);
+    assert.ok(t.swatch.length === 3);
+  }
+  assert.equal(CAPTION_PRESETS.length, 15);
+  for (const id of ['ohtteu-y2k', 'ohtteu-dot', 'ohtteu-tokyo', 'ohtteu-burgundy', 'ohtteu-neon-pink', 'ohtteu-ballet'] as const) {
+    assert.equal(captionPreset(id).id, id);
+    // 밝은 카드에서도 글자가 사라지지 않게 textColor 를 정한다
+    const patch = captionPatch({ ...DEFAULT_STYLE, bgType: 'solid', bgSolid: '#FFFFFF' } as never, id);
+    assert.ok(patch.textColor, `${id} 자막 스타일은 글자색을 정한다`);
+    assert.ok(patch.subTagStyle, `${id} 자막 스타일은 서브 태그를 정한다`);
+  }
+  assert.equal(LABEL_PALETTES.length, 14);
+  for (const id of ['ohtteu-lime', 'ohtteu-cream', 'ohtteu-sky', 'ohtteu-burgundy', 'ohtteu-magenta', 'ohtteu-dustypink']) {
+    assert.ok(labelPalette(id).fill.startsWith('#'), `라벨 ${id}`);
+  }
+  assert.equal(SUB_TAG_STYLES.length, 10);
+  for (const s of ['lime-tag', 'dot-badge', 'burgundy-box'] as const) {
+    assert.ok(SUB_TAG_STYLES.includes(s), `서브 태그 ${s}`);
+  }
 });
 
 test('프레임 장식: 브라우저·픽셀 프레임 기본값이 꺼진 상태로 있고 비율 값을 품는다', () => {

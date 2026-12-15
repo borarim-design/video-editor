@@ -1,4 +1,4 @@
-import type { Align, BubbleShapeKind, Card, CardLayoutPreset, CardPhoto, Deco, Ratio, ThemeStyle } from './types';
+import type { Align, BubbleShapeKind, Card, CardLayoutPreset, CardPhoto, Deco, EmojiDeco, Ratio, ThemeStyle } from './types';
 
 export const CANVAS_W = 1080;
 
@@ -174,6 +174,8 @@ export interface CardLayout {
   progress: { value: number; color: string; track: string; border: boolean } | null;
   /** 감성 위젯(켜진 것만) — 없으면 안 그린다 */
   widgets: { viewfinder: boolean; dateCard: boolean; placeCard: boolean } | null;
+  /** 회전한 흰 원형 이모지 배지 — 없으면 안 그린다 */
+  emoji?: EmojiDeco | null;
 }
 
 export interface Box {

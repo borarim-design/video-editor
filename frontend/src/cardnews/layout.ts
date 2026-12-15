@@ -158,9 +158,13 @@ function makeSubTag(
   const square = style === 'square-label';
   const burst = style === 'burst-label';
   const asterisk = style === 'asterisk';
-  const size = Math.max(22, Math.round(st.bodySize * (bubble ? 0.56 : burst || square ? 0.5 : 0.52)));
-  const padX = Math.round(size * (tilted ? 0.52 : bubble ? 0.86 : burst ? 0.95 : square ? 0.62 : asterisk ? 0.4 : 0.7));
-  const padY = Math.round(size * (tilted ? 0.2 : bubble ? 0.42 : burst ? 0.6 : square ? 0.28 : asterisk ? 0.26 : 0.3));
+  // ---------------------------------------------------------------- 오뜨 캡컷 자막 세트
+  const limeTag = style === 'lime-tag';
+  const dotBadge = style === 'dot-badge';
+  const burgundy = style === 'burgundy-box';
+  const size = Math.max(22, Math.round(st.bodySize * (bubble ? 0.56 : burst || square ? 0.5 : dotBadge ? 0.62 : 0.52)));
+  const padX = Math.round(size * (tilted ? 0.52 : bubble ? 0.86 : burst ? 0.95 : square ? 0.62 : asterisk ? 0.4 : dotBadge ? 0.5 : burgundy ? 0.62 : limeTag ? 0.5 : 0.7));
+  const padY = Math.round(size * (tilted ? 0.2 : bubble ? 0.42 : burst ? 0.6 : square ? 0.28 : asterisk ? 0.26 : dotBadge ? 0.24 : burgundy ? 0.3 : limeTag ? 0.22 : 0.28));
   const tailH = bubble ? Math.round(size * 0.42) : 0;
   const bg = bubble
     ? { color: bubbleFill(st), radius: Math.round(size * 0.9), padX, padY, tail: { side: align === 'center' ? ('center' as const) : ('left' as const), h: tailH } }
@@ -170,12 +174,18 @@ function makeSubTag(
         ? { color: st.accent, radius: 0, padX, padY, shape: 'burst' as const }
         : asterisk
           ? { color: 'none', radius: 0, padX, padY, shape: 'asterisk' as const }
-          : {
-              color: tilted ? st.accent : '#FFFFFF',
-              radius: tilted ? Math.round(size * 0.22) : 999,
-              padX,
-              padY,
-            };
+          : limeTag
+            ? { color: '#BBFF9C', radius: Math.round(size * 0.05), padX, padY, shape: 'square' as const }
+            : dotBadge
+              ? { color: '#CBFAFB', radius: Math.round(size * 0.08), padX, padY, shape: 'square' as const }
+              : burgundy
+                ? { color: '#D2386C', radius: 0, padX, padY, shape: 'square' as const }
+                : {
+                    color: tilted ? st.accent : '#FFFFFF',
+                    radius: tilted ? Math.round(size * 0.22) : 999,
+                    padX,
+                    padY,
+                  };
   return {
     height: Math.round(size * 1.14 + padY * 2 + tailH),
     chip: {
@@ -184,7 +194,8 @@ function makeSubTag(
       y: top + padY,
       size,
       weight: 700,
-      family: st.subTagFont || 'Pretendard',
+      // 도트 배지는 갈무리 도트 글꼴이 기본 — 사용자가 고른 글꼴이 있으면 그쪽을 따른다
+      family: st.subTagFont || (dotBadge ? 'Galmuri11' : 'Pretendard'),
       align,
       color: bubble
         ? bubbleText(st)
@@ -192,9 +203,15 @@ function makeSubTag(
           ? st.accentText
           : asterisk
             ? st.textColor
-            : '#141414',
+            : limeTag
+              ? '#141414'
+              : dotBadge
+                ? '#0E4C55'
+                : burgundy
+                  ? '#D0F1FF'
+                  : '#141414',
       bg,
-      ...(tilted ? { rotate: -4 } : {}),
+      ...(tilted ? { rotate: -4 } : limeTag ? { rotate: -8 } : {}),
     },
   };
 }
@@ -475,6 +492,18 @@ export function layoutCard(card: Card, doc: Doc, deco: Deco, pageIndex: number, 
           }
         : null,
     widgets: doc.widgets && (doc.widgets.viewfinder || doc.widgets.dateCard || doc.widgets.placeCard) ? doc.widgets : null,
+    // 회전한 흰 원형 이모지 데코 — 글자·장식 뒤에 깔고, 빈 문구면 안 그린다
+    emoji:
+      st.emojiDeco && (st.emojiDeco.text ?? '').trim()
+        ? {
+            text: st.emojiDeco.text.trim(),
+            x: Math.max(0, Math.min(100, st.emojiDeco.x)),
+            y: Math.max(0, Math.min(100, st.emojiDeco.y)),
+            rotate: st.emojiDeco.rotate,
+            size: Math.max(24, st.emojiDeco.size),
+            border: st.emojiDeco.border || 'none',
+          }
+        : null,
   };
 }
 

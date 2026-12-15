@@ -174,6 +174,115 @@ export function captionPatch(st: CardStyle, id: CaptionPresetId): Partial<CardSt
         subColor: light ? '#4A4A4A' : '#F4F4F4',
         subTagStyle: 'none',
       };
+    // ---------------------------------------------------------------- 오뜨 캡컷 자막 세트
+    // 2026-12-16 드라이브 `[오뜨] 캡컷 자막 세트 공유` 6종. 밝은 카드에서는 글자를 어둡게,
+    // 어두운 카드에서는 프리셋 색을 그대로 써서 사라지지 않게 한다.
+    case 'ohtteu-y2k':
+      return {
+        outline: true,
+        outlineColor: light ? '#E2BEFF' : '#141414',
+        outlineWidth: light ? 10 : 13,
+        shadow: true,
+        shadowColor: '#00000066',
+        shadowBlur: 10,
+        shadowOffsetX: 0,
+        shadowOffsetY: 3,
+        hollow: false,
+        textColor: light ? '#1B1B1B' : '#E2BEFF',
+        subColor: light ? '#3A3A3A' : '#FFFFFF',
+        accent: '#BBFF9C',
+        accentText: '#141414',
+        subTagStyle: 'lime-tag',
+        titleRotate: -2,
+        emojiDeco: null,
+      };
+    case 'ohtteu-dot':
+      return {
+        outline: true,
+        outlineColor: light ? '#141414' : '#FEFCA5',
+        outlineWidth: light ? 6 : 10,
+        shadow: false,
+        hollow: false,
+        textColor: light ? '#23231B' : '#FEFCA5',
+        subColor: light ? '#5A5A50' : '#CBFAFB',
+        accent: '#CBFAFB',
+        accentText: '#0E4C55',
+        subTagStyle: 'dot-badge',
+        titleRotate: 0,
+        emojiDeco: null,
+      };
+    case 'ohtteu-tokyo':
+      return {
+        outline: true,
+        // 밝은 카드에서는 형광레몬·그린 외곽선으로 색을 살리고, 어두운 카드에서는 검정 외곽선
+        outlineColor: light ? '#FFFB8A' : '#101510',
+        outlineWidth: light ? 11 : 8,
+        shadow: true,
+        shadowColor: '#00000059',
+        shadowBlur: 12,
+        shadowOffsetX: 0,
+        shadowOffsetY: 3,
+        hollow: false,
+        textColor: light ? '#1B1B1B' : '#FFFB8A',
+        subColor: light ? '#3A4A20' : '#64FF48',
+        accent: '#64FF48',
+        accentText: '#101510',
+        subTagStyle: 'pill-white',
+        titleRotate: -3,
+        emojiDeco: { text: '✈️', x: 82, y: 13, rotate: 18, size: 128, border: 'none' },
+      };
+    case 'ohtteu-burgundy':
+      return {
+        outline: false,
+        shadow: true,
+        shadowColor: '#D2386C99',
+        shadowBlur: 16,
+        shadowOffsetX: 0,
+        shadowOffsetY: 3,
+        hollow: false,
+        textColor: light ? '#2B2B2B' : '#FFFFFF',
+        subColor: light ? '#8A2C50' : '#D0F1FF',
+        accent: '#D2386C',
+        accentText: '#D0F1FF',
+        subTagStyle: 'burgundy-box',
+        titleRotate: 0,
+        emojiDeco: null,
+      };
+    case 'ohtteu-neon-pink':
+      return {
+        outline: true,
+        outlineColor: '#141414',
+        outlineWidth: light ? 6 : 11,
+        shadow: true,
+        shadowColor: '#0000004D',
+        shadowBlur: 8,
+        shadowOffsetX: 0,
+        shadowOffsetY: 3,
+        hollow: false,
+        // 마젠타는 흰 배경에서도 검정 배경에서도 읽힌다
+        textColor: '#FF01B4',
+        subColor: light ? '#3A3A3A' : '#FFFFFF',
+        accent: '#FFFFFF',
+        accentText: '#141414',
+        subTagStyle: 'square-label',
+        titleRotate: -4,
+        emojiDeco: { text: '🛍️', x: 83, y: 84, rotate: -14, size: 116, border: '#FFD6F3' },
+      };
+    case 'ohtteu-ballet':
+      return {
+        outline: true,
+        outlineColor: '#FFFFFF',
+        outlineWidth: 5,
+        shadow: false,
+        hollow: false,
+        textColor: light ? '#5C4A50' : '#FFC2DA',
+        subColor: light ? '#8A6B74' : '#E6CAD5',
+        accent: '#E6CAD5',
+        accentText: '#4A3A3F',
+        subTagStyle: 'lime-tag',
+        titleRotate: 0,
+        emojiDeco: null,
+      };
     default:
       return {};
   }

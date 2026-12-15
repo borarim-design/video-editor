@@ -40,6 +40,9 @@ export const DEFAULT_LAYOUT: CardLayoutPreset = 'classic';
  * - `square-label`: 각진 네모 컬러 라벨 박스 (크로플 IMG_2787)
  * - `burst-label`: 폭발형 찌릿 배지 (크로플 IMG_2787)
  * - `asterisk`: `* 문구 *` 별표 데코 (크로플 IMG_2787)
+ * - `lime-tag`: 8° 기울인 형광 라임 라벨 (오뜨 `망원동` 스타일)
+ * - `dot-badge`: 파스텔하늘 박스 + 갈무리 도트 시간 배지 (오뜨 `14:23`)
+ * - `burgundy-box`: 버건디 네모 박스 + 스카이 글자 (오뜨 `인생 렌즈 추천`)
  */
 export type SubTagStyle =
   | 'none'
@@ -48,7 +51,10 @@ export type SubTagStyle =
   | 'speech-bubble'
   | 'square-label'
   | 'burst-label'
-  | 'asterisk';
+  | 'asterisk'
+  | 'lime-tag'
+  | 'dot-badge'
+  | 'burgundy-box';
 export const SUB_TAG_STYLES: SubTagStyle[] = [
   'none',
   'tilted-hl',
@@ -57,6 +63,9 @@ export const SUB_TAG_STYLES: SubTagStyle[] = [
   'square-label',
   'burst-label',
   'asterisk',
+  'lime-tag',
+  'dot-badge',
+  'burgundy-box',
 ];
 export const SUB_TAG_LABEL: Record<SubTagStyle, string> = {
   none: '없음',
@@ -66,6 +75,9 @@ export const SUB_TAG_LABEL: Record<SubTagStyle, string> = {
   'square-label': '각진 네모 라벨',
   'burst-label': '폭발 라벨',
   asterisk: '별표 데코',
+  'lime-tag': '오뜨 라임 라벨',
+  'dot-badge': '오뜨 도트 배지',
+  'burgundy-box': '오뜨 버건디 박스',
 };
 
 /* ---------------------------------------------------------------- 말풍선 스티커 */
@@ -299,6 +311,26 @@ export interface CardStyle {
   fit?: TextFit;
   /** 글자 덩어리 세로 위치 미세조정 (px @1080, -220~220). 없으면 0. */
   textOffsetY?: number;
+  /** 회전한 흰 원형 이모지 데코 — 오뜨 도쿄·잘산템의 ✈️ · 🛍️. 없으면 안 그린다. */
+  emojiDeco?: EmojiDeco | null;
+}
+
+/**
+ * 카드 위 회전한 흰 원형 이모지 배지 — 모두비 컷 후킹의 `HookEmoji` 와 같은 디자인.
+ * 좌표는 캔버스 대비 중심 %, 크기는 px @1080이다.
+ */
+export interface EmojiDeco {
+  text: string;
+  /** 원 중심 x — 캔버스 폭 대비 % */
+  x: number;
+  /** 원 중심 y — 캔버스 높이 대비 % */
+  y: number;
+  /** 기울기(도) */
+  rotate: number;
+  /** 원 지름(px @1080) */
+  size: number;
+  /** 원 테두리 색 — 없으면 흰 원만 */
+  border: string;
 }
 
 /** 글자 크기를 카드에 맞춰 자동으로 맞출지(`auto`) 그대로 쓸지(`fixed`) */

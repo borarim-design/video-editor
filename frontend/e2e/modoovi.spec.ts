@@ -250,12 +250,13 @@ test.describe('모두비 컷 · 스타일 재사용 워크플로', () => {
     expect(errors, `콘솔 에러: ${errors.join(' | ')}`).toHaveLength(0);
   });
 
-  test('레이아웃: 데스크톱 3단 · 모바일 8버튼/시트', async ({ page }) => {
+  test('레이아웃: 데스크톱 3단 · 모바일 9버튼/시트', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('preview-canvas')).toBeVisible();
 
     const sheetButtons = page.locator('[data-testid="tool-dock"] button');
-    expect(await sheetButtons.count()).toBe(8);
+    // 영상·자막·후킹·모자이크·필터·배경·스티커·오디오 + 모두비(ai) = 9개
+    expect(await sheetButtons.count()).toBe(9);
     await expect(page.getByTestId('tool-ai')).toBeVisible();
 
     if (isMobile(page)) {

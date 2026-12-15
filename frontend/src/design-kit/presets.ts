@@ -643,6 +643,170 @@ export const HOOK_PRESETS: HookPresetDef[] = [
       },
     },
   },
+  // ---------------------------------------------------------------- 오뜨 캡컷 자막 세트
+  // 2026-12-16 보라님이 공유한 구글 드라이브 `[오뜨] 캡컷 자막 세트 공유` 를 그대로 옮겼다.
+  // 원본: downloads/ohtteu_capcut/unzipped/[오뜨] 캡컷 자막 세트 공유/draft_info.json
+  // (텍스트 머티리얼 34개 · 12컷 타임라인). 색·외곽선 두께·박스·회전은 캡컷 값을 그대로 쓰고,
+  // 캡컷 전용 폰트는 기존 36종 카탈로그의 가장 가까운 무료 폰트로 매핑했다(원본 이름은 주석).
+  // 캡컷 배경이 검은 커버라 외곽선을 두껍게 주면 글자 속(채우기)이 살아 선명해진다.
+  {
+    id: 'ohtteu-y2k-walk',
+    name: '오뜨 · 로컬 산책 Y2K',
+    tagline: '기울인 라임 라벨 + 굵은 라벤더·흰 외곽선 2줄',
+    emoji: '🛼',
+    sampleTitle: '망원동\n비밀산책코스',
+    sampleSub: '',
+    style: {
+      // 망원동(32pt) / 비밀산책코스(21pt) / 태그(9pt) 비율을 그대로
+      yPercent: 44, fontSize: 11.6, subSize: 2.4, color: '#141414', accent: '#FFFFFF',
+      accentLine: 0, strokeColor: '#E2BEFF', strokeWidth: 0.1, skew: 0,
+      hollow: false, glow: 0,
+      boxOpacity: 0, pillOpacity: 0,
+      font: 'hankyoreh', weight: 'regular', lineHeight: 1.04, // 한겨레결체
+      decor: {
+        ...DEFAULT_DECOR,
+        lineColors: ['#141414', '#141414'],
+        lineStrokeColors: ['#E2BEFF', '#FFFFFF'],
+        lineSizes: [1, 0.72],
+        lineRotate: [-2, 0],
+        textShadow: 0.16,
+        tag: {
+          text: '찐 망원피플만 아는', background: '#BBFF9C', color: '#141414',
+          rotate: -8, gap: 0.78, scale: 0.3, font: 'tteoksang', radius: 0.04, // KJDcom → 떡상체(굵은 손글씨)
+        },
+      },
+    },
+  },
+  {
+    id: 'ohtteu-cafe-dot',
+    name: '오뜨 · 느좋 카페 도트',
+    tagline: '크림레몬 라벨 + 파스텔하늘 도트 시간 배지',
+    emoji: '☕',
+    sampleTitle: '대전 느좋 카페',
+    sampleSub: '',
+    style: {
+      yPercent: 28, fontSize: 7.4, subSize: 2.4, color: '#FEFCA5', accent: '#CBFAFB',
+      accentLine: 0, strokeColor: '#141414', strokeWidth: 0.075, skew: 0,
+      hollow: false, glow: 0,
+      boxOpacity: 0, pillOpacity: 0,
+      font: 'gmarket', weight: 'bold', lineHeight: 1.14, // 균형고딕 Bold
+      decor: {
+        ...DEFAULT_DECOR,
+        lineColors: ['#FEFCA5'],
+        textShadow: 0.14,
+        tag: {
+          // 14:23 시간 배지 — 파스텔하늘 박스 + 하늘 외곽선, 갈무리 도트 글꼴
+          text: '14:23', background: '#CBFAFB', color: '#FFFFFF',
+          strokeColor: '#7ED4E6', strokeWidth: 0.13,
+          rotate: 0, gap: 0.4, scale: 0.44, font: 'galmuri', radius: 0.06,
+        },
+      },
+    },
+  },
+  {
+    id: 'ohtteu-tokyo-emoji',
+    name: '오뜨 · 도쿄 이모지',
+    tagline: '형광레몬·형광그린 + 회전한 흰 원 이모지',
+    emoji: '✈️',
+    sampleTitle: '도쿄행 비행기\n놓친 썰',
+    sampleSub: '',
+    style: {
+      yPercent: 32, fontSize: 10.2, subSize: 2.4, color: '#FFFB8A', accent: '#64FF48',
+      accentLine: 0, strokeColor: '#141414', strokeWidth: 0.075, skew: 0,
+      hollow: false, glow: 0,
+      boxOpacity: 0, pillOpacity: 0,
+      font: 'mango', weight: 'regular', lineHeight: 1.18, // 채활짝 Bold
+      decor: {
+        ...DEFAULT_DECOR,
+        lineColors: ['#FFFB8A', '#64FF48'],
+        lineSizes: [1, 1.16],
+        lineRotate: [-3, 2],
+        textShadow: 0.14,
+        emoji: { text: '✈️', x: 0.79, y: 0.11, rotate: 18, scale: 1.5, border: '#FFFFFF', borderWidth: 0 },
+        footTag: {
+          // Ep1. 여권부터 지갑까지 — 흰 알약 배지
+          text: 'Ep1. 여권부터 지갑까지 다 잃어버린 날', background: '#FFFFFF', color: '#141414',
+          rotate: 0, gap: 0.5, scale: 0.24, font: 'wantedsans', radius: 0.5, shape: 'pill',
+        },
+      },
+    },
+  },
+  {
+    id: 'ohtteu-kitsch-burgundy',
+    name: '오뜨 · 키치 명조',
+    tagline: '흰 명조 타이틀 + 버건디 네모 박스 + 스카이 명조',
+    emoji: '📷',
+    sampleTitle: '인생 렌즈 추천\n만나는 사람마다 물어본',
+    sampleSub: '',
+    style: {
+      yPercent: 38, fontSize: 5.0, subSize: 2.4, color: '#FFFFFF', accent: '#D0F1FF',
+      accentLine: 0, strokeColor: '#3B3B3B', strokeWidth: 0.022, skew: 0,
+      hollow: false, glow: 0,
+      boxOpacity: 0, pillOpacity: 0,
+      font: 'nanummyeongjo', weight: 'bold', lineHeight: 1.52, // KBIZ한마음명조 B
+      decor: {
+        ...DEFAULT_DECOR,
+        lineColors: ['#FFFFFF', '#D0F1FF'],
+        // 캡컷 최종값: 제목 26pt · 버건디 박스 줄 11pt (비율 0.42)
+        lineSizes: [1.32, 0.62],
+        // 마지막 줄을 버건디 네모 박스에 — 캡컷 background_style 2
+        labelBox: true, labelBoxColor: '#D2386C', labelBoxTextColor: '#D0F1FF',
+        textShadow: 0.42, textShadowColor: '#D2386C',
+      },
+    },
+  },
+  {
+    id: 'ohtteu-neon-pink',
+    name: '오뜨 · 네온핑크 잘산템',
+    tagline: '마젠타 외곽선 타이틀 + 흰 원 이모지 + 흰 라벨',
+    emoji: '🛍️',
+    sampleTitle: '지그재그 잘산템',
+    sampleSub: '',
+    style: {
+      yPercent: 34, fontSize: 10.8, subSize: 2.4, color: '#FF01B4', accent: '#FF01B4',
+      accentLine: 0, strokeColor: '#141414', strokeWidth: 0.055, skew: -4,
+      hollow: false, glow: 0,
+      boxOpacity: 0, pillOpacity: 0,
+      font: 'gmarket', weight: 'bold', lineHeight: 1.12, // 런드리고딕
+      decor: {
+        ...DEFAULT_DECOR,
+        lineColors: ['#FF01B4'],
+        textShadow: 0.2,
+        tag: {
+          text: '레이어드템으로 강추 ㅇㅇ', background: '#FFFFFF', color: '#141414',
+          rotate: 0, gap: 0.46, scale: 0.26, font: 'pretendard', radius: 0.06,
+        },
+        emoji: { text: '🛍️', x: 0.8, y: 0.63, rotate: -14, scale: 1.25, border: '#FFD6F3', borderWidth: 0.09 },
+      },
+    },
+  },
+  {
+    id: 'ohtteu-ballet-pastel',
+    name: '오뜨 · 발레코어 파스텔',
+    tagline: '더스티핑크·라임 파스텔 바 + 스카이 포인트',
+    emoji: '🩰',
+    sampleTitle: '소녀들이 좋아하는\n발레코어 아이템',
+    sampleSub: '',
+    style: {
+      yPercent: 42, fontSize: 5.5, subSize: 2.4, color: '#6C6C6A', accent: '#FFC2DA',
+      accentLine: 0, strokeColor: '#FFFFFF', strokeWidth: 0.05, skew: 0,
+      hollow: false, glow: 0,
+      boxOpacity: 0, pillOpacity: 0,
+      font: 'nexonlv2', weight: 'bold', lineHeight: 1.62, // NEXON Lv2 Gothic
+      decor: {
+        ...DEFAULT_DECOR,
+        bars: true, barShape: 'rounded', barColors: ['#E6CAD5', '#C2FFA6'],
+        barOpacity: 1, barRadius: 0.22, barPadX: 0.46, barPadY: 0.34,
+        lineColors: ['#6C6C6A', '#FFC2DA'],
+        lineStrokeColors: ['#FFFFFF', '#FFFFFF'],
+        lineSizes: [1, 0.94],
+        tag: {
+          text: 'Ballet Core', background: '#B3FEFF', color: '#141414',
+          rotate: -4, gap: 0.55, scale: 0.34, font: 'jejumyeongjo', radius: 0.04,
+        },
+      },
+    },
+  },
 ];
 
 export function applyHookPreset(hook: HookTitle, preset: HookPreset): HookTitle {
@@ -949,6 +1113,79 @@ export const PRESETS: PresetDef[] = [
       wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
     },
   },
+  // ---------------------------------------------------------------- 오뜨 자막 스타일
+  // 위 오뜨 타이틀 6종과 같은 색·외곽선·박스를 자막에도 그대로 쓸 수 있게 옮겼다.
+  // (캡컷 draft_info.json 의 text_color / border_color / background_color 값)
+  {
+    id: 'ohtteu-lime-neon',
+    name: '오뜨 · 형광연두 자막',
+    tagline: '형광 연두 채우기 + 두꺼운 검정 외곽선',
+    emoji: '🟢',
+    style: {
+      color: '#C2FFA6', accent: '#FFFFFF', strokeColor: '#000000', strokeWidth: 0.16,
+      shadow: 0, boxOpacity: 0, wobble: 0, highlightScale: 1.08,
+      font: 'nexonlv2', weight: 'bold',
+    },
+  },
+  {
+    id: 'ohtteu-cream-label',
+    name: '오뜨 · 크림레몬 자막',
+    tagline: '크림레몬 글자 + 검정 테두리',
+    emoji: '🟡',
+    style: {
+      color: '#FEFCA5', accent: '#FFFFFF', strokeColor: '#000000', strokeWidth: 0.075,
+      shadow: 0, boxOpacity: 0, wobble: 0, highlightScale: 1.06,
+      font: 'gmarket', weight: 'bold',
+    },
+  },
+  {
+    id: 'ohtteu-sky-dot',
+    name: '오뜨 · 도트 시간 배지',
+    tagline: '파스텔하늘 박스 + 갈무리 도트 + 하늘 테두리',
+    emoji: '🕒',
+    style: {
+      color: '#FFFFFF', accent: '#CBFAFB', strokeColor: '#3FAEC2', strokeWidth: 0.06,
+      shadow: 0, boxColor: '#CBFAFB', boxOpacity: 1, boxRadius: 0.05,
+      boxPadX: 0.52, boxPadY: 0.3, boxShape: 'rect', boxTail: 'none',
+      wobble: 0, highlightScale: 1, font: 'galmuri', weight: 'regular',
+    },
+  },
+  {
+    id: 'ohtteu-burgundy-box',
+    name: '오뜨 · 버건디 박스',
+    tagline: '버건디 네모 박스 + 스카이 명조',
+    emoji: '🍷',
+    style: {
+      color: '#D0F1FF', accent: '#D0F1FF', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxColor: '#D2386C', boxOpacity: 1, boxRadius: 0,
+      boxPadX: 0.62, boxPadY: 0.34, boxShape: 'rect', boxTail: 'none',
+      wobble: 0, highlightScale: 1, font: 'maruburi', weight: 'regular',
+    },
+  },
+  {
+    id: 'ohtteu-magenta-outline',
+    name: '오뜨 · 마젠타 네온',
+    tagline: '마젠타 채우기 + 검정 외곽선',
+    emoji: '🩷',
+    style: {
+      color: '#FF01B4', accent: '#FFFFFF', strokeColor: '#000000', strokeWidth: 0.14,
+      shadow: 0, boxOpacity: 0, wobble: 0, highlightScale: 1.08,
+      font: 'gmarket', weight: 'bold',
+    },
+  },
+  {
+    id: 'ohtteu-ballet-pastel',
+    name: '오뜨 · 발레코어 파스텔',
+    tagline: '줄마다 더스티핑크·라임 박스',
+    emoji: '🩰',
+    style: {
+      color: '#6C6C6A', accent: '#FFC2DA', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxOpacity: 1, boxColor: '#E6CAD5', boxPadX: 0.34, boxPadY: 0.26,
+      lineColors: ['#5C5C5A', '#5F5C46'], lineBox: 'per-line',
+      lineBoxColors: ['#E6CAD5', '#C2FFA6'], lineBoxRadius: 0.14,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'bold',
+    },
+  },
 ];
 
 /**
@@ -1165,7 +1402,14 @@ export type CaptionPresetId =
   | 'neon-purple'
   | 'hollow-3d'
   | 'tilt-pop'
-  | 'glow-soft';
+  | 'glow-soft'
+  /** 오뜨 캡컷 자막 세트(2026-12-16) */
+  | 'ohtteu-y2k'
+  | 'ohtteu-dot'
+  | 'ohtteu-tokyo'
+  | 'ohtteu-burgundy'
+  | 'ohtteu-neon-pink'
+  | 'ohtteu-ballet';
 
 export interface CaptionPreset {
   id: CaptionPresetId;
@@ -1229,6 +1473,44 @@ export const CAPTION_PRESETS: CaptionPreset[] = [
     label: '네온 글로우',
     desc: '레시피 05 — 외곽선 없이 번지는 빛그림자만',
   },
+  // ---------------------------------------------------------------- 오뜨 캡컷 자막 세트
+  // 2026-12-16 드라이브 `[오뜨] 캡컷 자막 세트 공유` 6종을 카드뉴스 한 장에도 입힌다.
+  {
+    id: 'ohtteu-y2k',
+    emoji: '🛼',
+    label: '오뜨 · 로컬 산책 Y2K',
+    desc: '굵은 라벤더 외곽선 제목 + 기울인 라임 라벨',
+  },
+  {
+    id: 'ohtteu-dot',
+    emoji: '☕',
+    label: '오뜨 · 느좋 카페 도트',
+    desc: '크림레몬 제목 + 파스텔하늘 도트 배지',
+  },
+  {
+    id: 'ohtteu-tokyo',
+    emoji: '✈️',
+    label: '오뜨 · 도쿄 이모지',
+    desc: '형광레몬 제목 + 회전한 흰 원 이모지',
+  },
+  {
+    id: 'ohtteu-burgundy',
+    emoji: '🍷',
+    label: '오뜨 · 키치 명조',
+    desc: '흰 명조 제목 + 버건디 박스 태그 + 핑크 그림자',
+  },
+  {
+    id: 'ohtteu-neon-pink',
+    emoji: '🛍️',
+    label: '오뜨 · 네온핑크',
+    desc: '마젠타 외곽선 제목 + 흰 라벨 태그',
+  },
+  {
+    id: 'ohtteu-ballet',
+    emoji: '🩰',
+    label: '오뜨 · 발레코어',
+    desc: '더스티핑크·라임 파스텔 바 + 스카이 포인트',
+  },
 ];
 
 export function captionPreset(id: CaptionPresetId): CaptionPreset {
@@ -1236,18 +1518,20 @@ export function captionPreset(id: CaptionPresetId): CaptionPreset {
 }
 
 /**
- * 자막 스타일 칩 순서 — 가장 최근에 옮긴 크로플(VLLO) 스타일을 맨 앞에 두고
- * 그 뒤에 기존 프리셋을 그대로 둔다(자막 시트의 그리드가 이 순서를 쓴다).
+ * 자막 스타일 칩 순서 — 가장 최근에 옮긴 오뜨 자막을 맨 앞에, 그 뒤에 크로플·기존 프리셋을
+ * 그대로 둔다(자막 시트의 그리드가 이 순서를 쓴다).
  */
 export const SUBTITLE_PRESET_ORDER: PresetDef[] = [
+  ...PRESETS.filter((p) => p.id.startsWith('ohtteu-')),
   ...PRESETS.filter((p) => p.id.startsWith('crop-')),
-  ...PRESETS.filter((p) => !p.id.startsWith('crop-')),
+  ...PRESETS.filter((p) => !p.id.startsWith('crop-') && !p.id.startsWith('ohtteu-')),
 ];
 
-/** 후킹 타이틀 칩 순서 — 크로플 라벨 프리셋을 먼저 */
+/** 후킹 타이틀 칩 순서 — 오뜨 타이틀을 먼저, 그 다음 크로플 라벨 */
 export const HOOK_PRESET_ORDER: HookPresetDef[] = [
+  ...HOOK_PRESETS.filter((p) => p.id.startsWith('ohtteu-')),
   ...HOOK_PRESETS.filter((p) => p.id.startsWith('crop-')),
-  ...HOOK_PRESETS.filter((p) => !p.id.startsWith('crop-')),
+  ...HOOK_PRESETS.filter((p) => !p.id.startsWith('crop-') && !p.id.startsWith('ohtteu-')),
 ];
 
 /** 두 모드가 함께 쓰는 타이틀·자막 프리셋 전체 목록(이름만). */

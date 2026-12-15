@@ -148,6 +148,78 @@ export function TextPanel({
           checked={!!st.bubbleBody}
           onChange={(v) => updateStyle({ bubbleBody: v })}
         />
+        {/* 오뜨 회전 이모지 데코 — 흰 원에 이모지를 얹어 기울여 붙인다 (✈️ · 🛍️) */}
+        <div className="field" data-testid="emoji-deco">
+          <div className="field-label">
+            <span>회전 이모지 데코</span>
+            <b>{st.emojiDeco ? st.emojiDeco.text : '없음'}</b>
+          </div>
+          <div className="row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              className={`btn small ${st.emojiDeco ? 'ghost' : ''}`}
+              data-testid="emoji-deco-toggle"
+              onClick={() =>
+                updateStyle({
+                  emojiDeco: st.emojiDeco
+                    ? null
+                    : { text: '✈️', x: 82, y: 15, rotate: 18, size: 120, border: 'none' },
+                })
+              }
+            >
+              {st.emojiDeco ? '빼기' : '✈️ 얹기'}
+            </button>
+            {st.emojiDeco && (
+              <input
+                type="text"
+                data-testid="emoji-deco-text"
+                value={st.emojiDeco.text}
+                maxLength={4}
+                aria-label="이모지"
+                onChange={(e) => updateStyle({ emojiDeco: { ...st.emojiDeco!, text: e.target.value } })}
+                style={{ width: 76 }}
+              />
+            )}
+          </div>
+          {st.emojiDeco && (
+            <>
+              <Slider
+                label="기울기"
+                value={st.emojiDeco.rotate}
+                min={-45}
+                max={45}
+                suffix="°"
+                testId="emoji-deco-rotate"
+                onChange={(v) => updateStyle({ emojiDeco: { ...st.emojiDeco!, rotate: v } })}
+              />
+              <Slider
+                label="크기"
+                value={st.emojiDeco.size}
+                min={60}
+                max={260}
+                suffix="px"
+                testId="emoji-deco-size"
+                onChange={(v) => updateStyle({ emojiDeco: { ...st.emojiDeco!, size: v } })}
+              />
+              <Slider
+                label="가로 위치"
+                value={st.emojiDeco.x}
+                min={0}
+                max={100}
+                suffix="%"
+                onChange={(v) => updateStyle({ emojiDeco: { ...st.emojiDeco!, x: v } })}
+              />
+              <Slider
+                label="세로 위치"
+                value={st.emojiDeco.y}
+                min={0}
+                max={100}
+                suffix="%"
+                onChange={(v) => updateStyle({ emojiDeco: { ...st.emojiDeco!, y: v } })}
+              />
+            </>
+          )}
+        </div>
       </Section>
 
       <Section

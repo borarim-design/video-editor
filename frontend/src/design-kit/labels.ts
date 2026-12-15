@@ -53,6 +53,15 @@ export const LABEL_PALETTES: LabelPaletteDef[] = [
   { id: 'black', name: '검정', fill: '#111111', text: '#FFFFFF' },
   { id: 'white', name: '흰색', fill: '#FFFFFF', text: '#141414' },
   { id: 'hotpink', name: '핫핑크', fill: '#FF39C9', text: '#141414' },
+  // ---------------------------------------------------------------- 오뜨 캡컷 자막 세트
+  // 2026-12-16 보라님이 공유한 `[오뜨] 캡컷 자막 세트 공유` 의 라벨 박스 색을 그대로 옮겼다.
+  // (draft_info.json 의 background_color / text_color 값)
+  { id: 'ohtteu-lime', name: '오뜨 라임', fill: '#BBFF9C', text: '#141414' },
+  { id: 'ohtteu-cream', name: '오뜨 크림레몬', fill: '#FEFCA5', text: '#141414' },
+  { id: 'ohtteu-sky', name: '오뜨 파스텔하늘', fill: '#CBFAFB', text: '#0E4C55' },
+  { id: 'ohtteu-burgundy', name: '오뜨 버건디', fill: '#D2386C', text: '#D0F1FF' },
+  { id: 'ohtteu-magenta', name: '오뜨 마젠타', fill: '#FF01B4', text: '#FFFFFF' },
+  { id: 'ohtteu-dustypink', name: '오뜨 더스티핑크', fill: '#E6CAD5', text: '#5C4A50' },
 ];
 
 export function labelPalette(id: string): LabelPaletteDef {
@@ -171,6 +180,52 @@ export function drawLabel(
     ctx.restore();
   }
   return path;
+}
+
+export interface EmojiBadgeStyle {
+  /** 이모지 글자 (예: ✈️) */
+  text: string;
+  /** 원 지름(px) */
+  size: number;
+  /** 기울기(도) — 레퍼런스는 12~18° 로 살짝 돌려 붙인다 */
+  rotate: number;
+  /** 원 바탕색 — 오뜨 세트는 흰색 */
+  fill: string;
+  /** 테두리 색 — 'none' 이거나 두께 0 이면 안 그린다 */
+  border?: string;
+  /** 테두리 두께(px) */
+  borderWidth?: number;
+  /** 이모지 크기(원 지름 대비) — 없으면 0.56 */
+  emojiScale?: number;
+}
+
+/**
+ * 회전한 흰 원형 이모지 배지 — 2026-12-16 오뜨 캡컷 자막 세트의 ✈️ · 😇 · 🛍️ · 👚 데코.
+ * 캡컷은 흰 원(bgStyle 2 · 둥글기 1.0)에 이모지를 얹고 12~18° 돌려 붙였다.
+ * 모두비 컷 후킹 타이틀과 카드뉴스가 같은 함수를 지나게 해 두 곳의 결과가 같다.
+ */
+export function drawEmojiBadge(ctx: Ctx, cx: number, cy: number, style: EmojiBadgeStyle): void {
+  const r = Math.max(4, style.size / 2);
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (Math.abs(style.rotate) > 0.01) ctx.rotate((style.rotate * Math.PI) / 180);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = style.fill || '#FFFFFF';
+  ctx.fill();
+  const bw = style.borderWidth ?? 0;
+  if (style.border && style.border !== 'none' && bw > 0) {
+    ctx.lineWidth = bw;
+    ctx.strokeStyle = style.border;
+    ctx.stroke();
+  }
+  const px = Math.max(6, style.size * (style.emojiScale ?? 0.56));
+  ctx.font = `${px}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // 컬러 이모지는 글꼴 베이스라인이 아래로 처져 보인다 — 살짝 올려 원 가운데에 둔다.
+  ctx.fillText(style.text, 0, px * 0.06);
+  ctx.restore();
 }
 
 /**
