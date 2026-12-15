@@ -28,7 +28,7 @@ function StylePreview({ def }: { def: PresetDef }) {
   const lineBoxColors = s.lineBoxColors?.length ? s.lineBoxColors : [s.boxColor ?? '#FFFFFF', s.boxColor ?? '#FFFFFF'];
   const hasBlock = !perLine && (s.boxOpacity ?? 0) > 0.05;
   const shape = s.boxShape ?? 'rect';
-  const blockRadius = shape === 'pill' ? 999 : shape === 'burst' ? 7 : Math.max(1, Math.round((s.boxRadius ?? 0.35) * 12));
+  const blockRadius = shape === 'pill' ? 999 : shape === 'burst' ? 7 : Math.round((s.boxRadius ?? 0.35) * 12);
   const lineColor = (i: number) => (s.lineColors?.length ? s.lineColors[i % s.lineColors.length] : s.color ?? '#FFFFFF') ?? '#FFFFFF';
   return (
     <span
@@ -537,6 +537,28 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
               </ActionButton>
             </div>
           </div>
+          {selected.hook ? null : (
+            <div className="grid grid-cols-2 gap-2">
+              <RangeRow
+                label="박스 둥글기"
+                testId="text-box-radius"
+                value={Math.round((selected.boxRadius ?? DEFAULT_STYLE.boxRadius) * 100)}
+                min={0}
+                max={60}
+                suffix="%"
+                onChange={(v) => patch(selected.id, { boxRadius: v / 100 }, false)}
+              />
+              <RangeRow
+                label="자간"
+                testId="text-letter-spacing"
+                value={Math.round((selected.letterSpacing ?? 0) * 100)}
+                min={-5}
+                max={10}
+                suffix="%"
+                onChange={(v) => patch(selected.id, { letterSpacing: v / 100 }, false)}
+              />
+            </div>
+          )}
           <ColorRow label="외곽선 색" value={selected.strokeColor} onChange={(v) => patch(selected.id, { strokeColor: v }, false)} />
         </div>
       ) : (

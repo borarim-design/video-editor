@@ -89,6 +89,13 @@ export function subtitleTextPatch(def: PresetDef, text: TextDoc): Partial<TextDo
     hollow: s.hollow ?? false,
     glow: Math.max(0, Math.min(1, s.glow ?? 0)),
     shadow: s.shadow ?? text.shadow ?? 0.1,
+    // 박스 둥글기·여백·자간·줄높이는 프리셋이 정한다 — 없으면 비워서 기본값으로 되돌린다
+    // (각진 박스 프리셋에서 다른 프리셋으로 바꿀 때 반지름 0·좁은 자간이 남지 않게)
+    boxRadius: s.boxRadius,
+    boxPadX: s.boxPadX,
+    boxPadY: s.boxPadY,
+    letterSpacing: s.letterSpacing,
+    lineHeight: s.lineHeight,
     boxTail: s.boxTail ?? 'none',
     // 크로플 자막 — 박스 모양·줄별 색·줄별 박스·별표는 프리셋이 언제나 정한다
     // (프리셋을 바꾸면 이전 프리셋의 투톤·박스가 남지 않게)

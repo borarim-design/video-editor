@@ -62,21 +62,23 @@ export function splitWords(text: string): string[] {
   return words;
 }
 
-/** 토큰 인덱스를 줄 단위로 나눈다(폭 추정 기반, 결정적) */
-export function wrapTokens(words: string[], maxEm: number): number[][] {
+/** 토큰 인덱스를 줄 단위로 나눈다(폭 추정 기반, 결정적).
+ *  letterSpacing(em)은 글자 사이마다 더해지므로 단어 폭·공백 폭에 함께 반영한다. */
+export function wrapTokens(words: string[], maxEm: number, letterSpacing = 0): number[][] {
   const lines: number[][] = [];
   let cur: number[] = [];
   let curEm = 0;
+  const spaceEm = SPACE_EM + letterSpacing;
   words.forEach((text, idx) => {
-    const w = textEm(text);
+    const w = textEm(text) + letterSpacing * Math.max(0, [...text].length - 1);
     if (!cur.length) {
       cur = [idx];
       curEm = w;
       return;
     }
-    if (curEm + SPACE_EM + w <= maxEm) {
+    if (curEm + spaceEm + w <= maxEm) {
       cur.push(idx);
-      curEm += SPACE_EM + w;
+      curEm += spaceEm + w;
     } else {
       lines.push(cur);
       cur = [idx];
@@ -127,27 +129,36 @@ export function computeLayout(
   let words = splitWords(cue.text);
   if (!words.length) words = [''];
 
-  const groups = wrapTokens(words, maxEm);
+  const letterSpacing = style.letterSpacing ?? 0;
+  const groups = wrapTokens(words, maxEm, letterSpacing);
   const blockHeight = (groups.length - 1) * lineHeight + fontPx;
   const top = (canvasH * style.yPercent) / 100 - blockHeight / 2;
 
   const spacePx = fontPx * SPACE_ADVANCE;
+  // 자간은 글자 사이마다 들어간다 — 단어 안 글자 간격과 단어 사이 공백 뒤 간격 모두.
+  // 그리기(preview.ts)도 글자 단위로 같은 간격을 쓰므로 줄 너비·박스 너비가 일치한다.
+  const lsPx = letterSpacing * fontPx;
+  const tokenWidth = (word: string): number => {
+    if (!lsPx) return measure(word);
+    const chars = [...word];
+    if (!chars.length) return 0;
+    return chars.reduce((sum, ch) => sum + measure(ch), 0) + lsPx * (chars.length - 1);
+  };
   const lines: Line[] = groups.map((group, li) => {
     const tokens: Token[] = [];
     let width = 0;
     group.forEach((wi, k) => {
-      const w = measure(words[wi]);
-      if (k > 0) width += spacePx;
+      const w = tokenWidth(words[wi]);
+      if (k > 0) width += spacePx + lsPx;
       tokens.push({ text: words[wi], wordIndex: wi, x: 0, w });
       width += w;
     });
     const startX = (canvasW - width) / 2;
     let x = startX;
     tokens.forEach((tok, k) => {
-      if (k > 0) x += spacePx;
+      if (k > 0) x += spacePx + lsPx;
       tok.x = x;
       x += tok.w;
-      if (style.letterSpacing) x += style.letterSpacing * fontPx;
     });
     return {
       tokens,

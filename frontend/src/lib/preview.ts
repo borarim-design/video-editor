@@ -418,13 +418,34 @@ function drawToken(
       ctx.scale(tr.scale, tr.scale);
       drawText(ctx, ch, -w / 2, fontPx * 0.4, color, style, strokeW);
       ctx.restore();
-      cx0 += w;
+      cx0 += w + (style.letterSpacing ?? 0) * size;
     }
     return;
   }
 
   ctx.save();
   ctx.font = ctxFont(style, size);
+  const lsPx = (style.letterSpacing ?? 0) * size;
+  if (lsPx) {
+    // 자간은 캔버스 fillText 한 번으로는 못 넣으므로 글자 단위로 그린다.
+    // 너비는 layout.ts 의 tokenWidth(글자 폭 합 + 자간×(글자수-1))와 같은 규칙이다.
+    const chars = [...text];
+    const widths = chars.map((ch) => measureChar(ctx, ch, size, style));
+    if (style.shadow > 0.01) {
+      let sx = x;
+      chars.forEach((ch, i) => {
+        drawText(ctx, ch, sx, baseline + style.shadow * fontPx, 'rgba(0,0,0,0.47)', style, strokeW, true, size);
+        sx += widths[i] + lsPx;
+      });
+    }
+    let cx = x;
+    chars.forEach((ch, i) => {
+      drawText(ctx, ch, cx, baseline, color, style, strokeW, false, size);
+      cx += widths[i] + lsPx;
+    });
+    ctx.restore();
+    return;
+  }
   if (style.shadow > 0.01) {
     drawText(ctx, text, x, baseline + style.shadow * fontPx, 'rgba(0,0,0,0.47)', style, strokeW, true, size);
   }

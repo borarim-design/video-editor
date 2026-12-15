@@ -96,6 +96,16 @@ export interface TextDoc {
   glow?: number;
   /** 아래로 떨어지는 그림자 세기(글자 크기 대비) — 없으면 기본 0.1 */
   shadow?: number;
+  /** 배경 박스 모서리 둥글기(글자 크기 대비) — 0 이면 각진 네모. 없으면 기본 0.35 */
+  boxRadius?: number;
+  /** 배경 박스 가로 여백(글자 크기 대비) — 없으면 기본값 */
+  boxPadX?: number;
+  /** 배경 박스 세로 여백(글자 크기 대비) — 없으면 기본값 */
+  boxPadY?: number;
+  /** 자간(글자 크기 대비) — 음수면 좁아진다. 없으면 0 */
+  letterSpacing?: number;
+  /** 줄높이 배수 — 없으면 기본값 */
+  lineHeight?: number;
   /** 자막 박스 꼬리 — 없으면 꼬리 없음 */
   boxTail?: BoxTail;
   /** 자막 박스 모양 — 크로플 라벨 감성. 없으면 'rect'(둥근 네모) */

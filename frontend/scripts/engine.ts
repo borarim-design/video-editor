@@ -33,6 +33,7 @@ import {
 } from '../src/design-kit/bubbles';
 import { DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from '../src/design-kit/presets';
 import { hookTextPatch, subtitleTextPatch } from '../src/lib/hook-presets';
+import { computeLayout } from '../src/lib/layout';
 import type { TextDoc } from '../src/engine/timeline';
 import type { SourceDoc } from '../src/engine/timeline';
 
@@ -781,7 +782,7 @@ test('후킹 프리셋: 말풍선 카드·빈속·글로우 장식이 hookStyle 
 
 test('프리셋 목록: 기존 ID 는 그대로 두고 새 프리셋만 더한다', () => {
   const subtitleIds = PRESETS.map((p) => p.id);
-  for (const id of ['highlight', 'bounce', 'box', 'outline', 'jiggle', 'plain', 'cut-fill-outline', 'cut-lime', 'cut-clean', 'cut-white-label']) {
+  for (const id of ['highlight', 'bounce', 'box', 'outline', 'jiggle', 'plain', 'cut-fill-outline', 'cut-lime', 'cut-clean', 'cut-white-label', 'cut-square-box']) {
     assert.ok(subtitleIds.includes(id as never), `자막 프리셋 ${id}`);
   }
   assert.ok(subtitleIds.includes('cut-bubble'));
@@ -795,6 +796,39 @@ test('프리셋 목록: 기존 ID 는 그대로 두고 새 프리셋만 더한�
   for (const id of ['cut-bubble', 'cut-hollow', 'cut-glow']) assert.ok(hookIds.includes(id as never), id);
   // 빠른 툴바는 cut- 접두어만 모아 보여 준다
   assert.ok(HOOK_PRESETS.filter((p) => p.id.startsWith('cut-')).length >= 9);
+});
+
+test('자막 프리셋: 각진 박스 클린이 반지름 0·좁은 자간으로 TextDoc 에 내려온다', () => {
+  const def = PRESETS.find((p) => p.id === 'cut-square-box')!;
+  assert.ok(def, '각진 박스 프리셋이 목록에 있어야 한다');
+  const patch = subtitleTextPatch(def, sampleText({ boxRadius: 0.5, letterSpacing: 0.05 }));
+  assert.equal(patch.preset, 'cut-square-box');
+  assert.equal(patch.boxRadius, 0, '모서리 반지름 0 = 각진 네모');
+  assert.equal(patch.letterSpacing, -0.02);
+  assert.equal(patch.shadow, 0);
+  assert.equal(patch.strokeWidth, 0);
+  assert.ok((patch.boxOpacity ?? 0) > 0.9);
+  // 다른 프리셋으로 바꾸면 반지름·자간이 비워져 기본값으로 돌아간다
+  const plain = subtitleTextPatch(PRESETS.find((p) => p.id === 'plain')!, sampleText({ preset: 'cut-square-box', boxRadius: 0, letterSpacing: -0.02 }));
+  assert.equal(plain.boxRadius, undefined);
+  assert.equal(plain.letterSpacing, undefined);
+});
+
+test('자간: 음수면 줄 너비·박스 너비가 줄고, 0이면 기존 너비와 같다', () => {
+  const cue = { id: 'ls', start: 0, end: 3, text: '안녕하세요 자막입니다', words: [] };
+  const measure = (text: string) => [...text].length * 10;
+  const base = { ...DEFAULT_STYLE, boxOpacity: 0.97, fontSize: 10, maxWidthPct: 100 };
+  const zero = computeLayout(cue, { ...base, letterSpacing: 0 }, 2000, 1000, measure);
+  const tight = computeLayout(cue, { ...base, letterSpacing: -0.02 }, 2000, 1000, measure);
+  const wide = computeLayout(cue, { ...base, letterSpacing: 0.1 }, 2000, 1000, measure);
+  assert.ok(tight.lines[0].width < zero.lines[0].width, '음수 자간이면 줄이 좁아진다');
+  assert.ok(wide.lines[0].width > zero.lines[0].width, '양수 자간이면 줄이 넓어진다');
+  assert.ok((tight.box?.w ?? 0) < (zero.box?.w ?? 0), '박스 너비도 함께 줄어든다');
+  // 단어 안 간격 4+4곳 + 단어 사이 1곳 = 자간 9곳 × (-0.02 × fontPx 100) = -18px
+  assert.equal(zero.lines[0].width - tight.lines[0].width, 18);
+  // 토큰 x 간격에도 자간이 반영된다
+  const [t0, t1] = tight.lines[0].tokens;
+  assert.ok(t1.x - (t0.x + t0.w) < 100 * 0.3, '단어 사이 간격도 자간만큼 좁아진다');
 });
 
 test('프레임 장식: 브라우저·픽셀 프레임 기본값이 꺼진 상태로 있고 비율 값을 품는다', () => {

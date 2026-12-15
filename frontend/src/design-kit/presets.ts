@@ -783,6 +783,18 @@ export const PRESETS: PresetDef[] = [
     },
   },
   {
+    id: 'cut-square-box',
+    name: '캡컷 · 각진 박스 클린',
+    tagline: '각진 흰 네모 박스 + 좁은 자간, 테두리·그림자 없이',
+    emoji: '⬜',
+    style: {
+      color: '#111111', accent: '#E11D48', strokeWidth: 0, boxColor: '#FFFFFF',
+      boxOpacity: 0.97, boxRadius: 0, boxPadX: 0.45, boxPadY: 0.26, shadow: 0,
+      lineHeight: 1.18, letterSpacing: -0.02,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'bold',
+    },
+  },
+  {
     id: 'cut-bubble',
     name: '말풍선 자막',
     tagline: '꼬리 달린 흰 말풍선 카드 + 또렷한 글씨',
