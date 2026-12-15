@@ -112,8 +112,124 @@ export function patternById(id: string | null | undefined): PatternItem | null {
 export function patternBySrc(src: string | null | undefined): PatternItem | null {
   if (!src) return null;
   const file = src.split('/').pop() ?? '';
-  const id = file.replace(/\.png$/i, '');
+  const id = file.replace(/\.(png|svg)$/i, '');
   return patternById(id);
+}
+
+/* ------------------------------------------------------------ 텍스트 화면 배경
+ *
+ * 2026-12-15 보라님이 보낸 크로플(VLLO) '텍스트 화면' 스크린샷(IMG_2789)을 그대로
+ * 옮긴 배경 17종. 원본은 108종처럼 완성된 그림이 아니라 **무늬 자체**가 디자인이라
+ * `public/patterns/screen/{id}.svg` 로 직접 그렸다(용량 72KB · 배율 손실 없음).
+ * 그리는 방식은 108종과 같다 — 문자열 src 만 저장하고 캔버스에 cover 로 깐다.
+ */
+
+export type ScreenPatternGroup = 'dark' | 'grid' | 'dot' | 'gingham' | 'stripe' | 'fade';
+
+export interface ScreenPatternGroupDef {
+  id: ScreenPatternGroup;
+  name: string;
+}
+
+export const SCREEN_PATTERN_GROUPS: ScreenPatternGroupDef[] = [
+  { id: 'grid', name: '모눈' },
+  { id: 'dot', name: '도트' },
+  { id: 'gingham', name: '깅엄' },
+  { id: 'dark', name: '다크' },
+  { id: 'stripe', name: '줄무늬' },
+  { id: 'fade', name: '그라데이션' },
+];
+
+export interface ScreenPatternItem {
+  /** `screen-dark-dot` — 파일 이름과 같다(저장본에 src 만 남아도 다시 찾는다) */
+  id: string;
+  name: string;
+  group: ScreenPatternGroup;
+  groupName: string;
+  /** `/video-editor/patterns/screen/dark-dot.svg` — 1920×1080 */
+  src: string;
+  /** SVG 는 장당 수 KB 라 썸네일을 따로 두지 않고 같은 파일을 쓴다. */
+  thumb: string;
+  /** 바탕이 어두워 흰 글자가 잘 읽히는 배경 */
+  dark: boolean;
+}
+
+interface ScreenPatternDef {
+  /** 파일 이름 — `patterns/screen/{file}.svg` */
+  file: string;
+  name: string;
+  group: ScreenPatternGroup;
+  dark?: boolean;
+}
+
+/** 화면 배경 17종 — 무늬(그룹) 순서 그대로 */
+const SCREEN_PATTERN_DEFS: ScreenPatternDef[] = [
+  { file: 'grid-white', name: '화이트 모눈', group: 'grid' },
+  { file: 'grid-ivory', name: '아이보리 모눈', group: 'grid' },
+  { file: 'grid-gray', name: '연회색 모눈', group: 'grid' },
+  { file: 'grid-sage', name: '세이지 모눈', group: 'grid' },
+  { file: 'dot-white', name: '화이트 도트', group: 'dot' },
+  { file: 'dot-pink', name: '핑크 도트', group: 'dot' },
+  { file: 'dot-mint', name: '민트 도트', group: 'dot' },
+  { file: 'gingham-sage', name: '세이지 깅엄', group: 'gingham' },
+  { file: 'gingham-blue', name: '스카이 깅엄', group: 'gingham' },
+  { file: 'gingham-pink', name: '핑크 깅엄', group: 'gingham' },
+  { file: 'dark-dot', name: '다크 도트', group: 'dark', dark: true },
+  { file: 'dark-grid', name: '다크 모눈', group: 'dark', dark: true },
+  { file: 'stripe-cream', name: '크림 줄무늬', group: 'stripe' },
+  { file: 'stripe-sky', name: '스카이 줄무늬', group: 'stripe' },
+  { file: 'fade-cream', name: '크림 그라데이션', group: 'fade' },
+  { file: 'fade-lavender', name: '라벤더 그라데이션', group: 'fade' },
+  { file: 'fade-mint', name: '민트 그라데이션', group: 'fade' },
+];
+
+function buildScreenPatterns(): ScreenPatternItem[] {
+  return SCREEN_PATTERN_DEFS.map((def) => {
+    const src = `${BASE}patterns/screen/${def.file}.svg`;
+    return {
+      id: `screen-${def.file}`,
+      name: def.name,
+      group: def.group,
+      groupName: SCREEN_PATTERN_GROUPS.find((g) => g.id === def.group)?.name ?? '화면',
+      src,
+      thumb: src,
+      dark: Boolean(def.dark),
+    };
+  });
+}
+
+/** 텍스트 화면 배경 17종 — 108종 패턴과 별도 목록(패널에서 탭이 나뉜다) */
+export const SCREEN_PATTERNS: ScreenPatternItem[] = buildScreenPatterns();
+
+export function screenPatternsOf(group: ScreenPatternGroup | 'all'): ScreenPatternItem[] {
+  return group === 'all' ? SCREEN_PATTERNS : SCREEN_PATTERNS.filter((p) => p.group === group);
+}
+
+export function screenPatternById(id: string | null | undefined): ScreenPatternItem | null {
+  if (!id) return null;
+  return SCREEN_PATTERNS.find((p) => p.id === id) ?? null;
+}
+
+/** 저장된 src 로 화면 배경을 찾는다 — 파일 이름(`screen-…`)으로 맞춘다. */
+export function screenPatternBySrc(src: string | null | undefined): ScreenPatternItem | null {
+  if (!src) return null;
+  const file = (src.split('/').pop() ?? '').replace(/\.(svg|png)$/i, '');
+  return screenPatternById(`screen-${file}`);
+}
+
+/** 이 src 가 화면 배경(텍스트 화면)인지 */
+export function isScreenPatternSrc(src: string | null | undefined): boolean {
+  if (!src) return false;
+  return src.includes('/patterns/screen/');
+}
+
+/** 108종 패턴이든 화면 배경이든 — 배경 src 전체에서 이름을 찾는다. */
+export function patternLabelOf(src: string | null | undefined): string | null {
+  const pat = patternBySrc(src);
+  if (pat) return `${pat.colorName} · ${pat.patternName}`;
+  const screen = screenPatternBySrc(src);
+  if (screen) return `${screen.name} (텍스트 화면)`;
+  return null;
 }
 
 export function patternsOf(kind: PatternKind | 'all'): PatternItem[] {

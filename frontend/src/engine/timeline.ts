@@ -98,6 +98,18 @@ export interface TextDoc {
   shadow?: number;
   /** 자막 박스 꼬리 — 없으면 꼬리 없음 */
   boxTail?: BoxTail;
+  /** 자막 박스 모양 — 크로플 라벨 감성. 없으면 'rect'(둥근 네모) */
+  boxShape?: 'rect' | 'pill' | 'burst';
+  /** 줄마다 다른 글자색 — 투톤 자막 */
+  lineColors?: string[];
+  /** 줄마다 배경 박스 — 네모 박스 자막 */
+  lineBox?: 'none' | 'per-line';
+  /** 줄별 박스 색 — 없으면 boxColor */
+  lineBoxColors?: string[];
+  /** 줄별 박스 모서리(글자 크기 대비) — 0 이면 각진 네모 */
+  lineBoxRadius?: number;
+  /** 블록 양열 ✳ 별표 데코 — `* 문구 *` */
+  asterisk?: boolean;
   anim: AnimSpec;
   /** 후킹 타이틀(릴스 상단 고정 헤드라인)로 그릴지 */
   hook: boolean;

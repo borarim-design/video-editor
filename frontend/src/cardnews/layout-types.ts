@@ -101,6 +101,11 @@ export interface BubbleShape extends RectShape {
   pad?: number;
   /** 손그림 흔들림 시드 — 같은 말풍선이 늘 같은 모양으로 그려지게 한다. */
   seed?: number;
+  /** 유광 그라데이션 두 색 — 있으면 fill 대신 칠한다(크로플 말풍선).
+   *  (`RectShape.grad` 는 스크림용 객체라 이름을 달리 쓴다) */
+  bubbleGrad?: [string, string];
+  /** 테두리 두께 배율 — 얇은 테두리형은 2 안팎. */
+  strokeScale?: number;
 }
 
 /** 카드 위에 얹는 말풍선 스티커 (그리기용 좌표가 계산된 상태) */
@@ -126,7 +131,15 @@ export interface Chip {
   color: string;
   align: Align;
   opacity?: number;
-  bg?: { color: string; radius: number; padX: number; padY: number; tail?: { side: 'left' | 'center' | 'right'; h: number } };
+  bg?: {
+    color: string;
+    radius: number;
+    padX: number;
+    padY: number;
+    tail?: { side: 'left' | 'center' | 'right'; h: number };
+    /** 바탕 모양 — 각진 네모 / 알약 / 폭발 배지 / 별표 데코 (크로플 라벨) */
+    shape?: 'square' | 'pill' | 'burst' | 'asterisk';
+  };
   /** 도(°). 캡컷식 기울인 형광펜 태그에 쓴다. */
   rotate?: number;
 }

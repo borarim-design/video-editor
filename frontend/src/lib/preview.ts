@@ -22,6 +22,7 @@ import {
 } from './layout';
 import { drawStickers, type StickerDrawOptions } from '../design-kit/stickers';
 import { drawOverlays } from '../design-kit/widgets';
+import { burstLabelPath, drawLabelSparks, labelPath } from '../design-kit/labels';
 import { drawHook } from './hook-draw';
 
 export function fontFamilyOf(fontId: string, weight: string): string {
@@ -269,34 +270,48 @@ function drawCue(
 ): void {
   const seed = fnv1a(cue.id);
 
-  if (lay.box) {
-    const r = style.boxRadius * lay.fontPx;
-    ctx.save();
-    ctx.fillStyle = rgba(style.boxColor, style.boxOpacity);
-    ctx.beginPath();
+  if (lay.box && style.boxOpacity > 0.001 && style.lineBox !== 'per-line') {
     const { x, y, w, h } = lay.box;
-    const radius = Math.min(r, w / 2, h / 2);
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(x, y, w, h, radius);
-    } else {
-      ctx.rect(x, y, w, h);
-    }
-    // 꼬리 달린 말풍선 카드 — 박스 아래로 뾰족한 꼬리를 이어 붙인다
+    const shape = style.boxShape ?? 'rect';
     const tail = style.boxTail ?? 'none';
-    if (tail !== 'none') {
-      const tw = Math.min(w * 0.34, lay.fontPx * 1.6);
-      const th = lay.fontPx * 0.85;
-      const tx = tail === 'bottom-left' ? x + w * 0.14 : tail === 'bottom-right' ? x + w * 0.86 - tw : x + w / 2 - tw / 2;
-      ctx.moveTo(tx, y + h - 1);
-      ctx.lineTo(tx + tw, y + h - 1);
-      ctx.lineTo(tx + tw * 0.38, y + h + th);
-      ctx.closePath();
+    const path = cueBoxPath(shape, x, y, w, h, style.boxRadius * lay.fontPx, lay.fontPx);
+    if (path) {
+      // 꼬리 달린 말풍선 카드 — 박스 아래로 뾰족한 꼬리를 이어 붙인다(폭발 배지는 꼬리 없음)
+      if (shape !== 'burst' && tail !== 'none') path.addPath(cueTailPath(tail, x, y, w, h, lay.fontPx));
+      ctx.save();
+      ctx.fillStyle = rgba(style.boxColor, style.boxOpacity);
+      ctx.fill(path);
+      ctx.restore();
     }
-    ctx.fill();
-    ctx.restore();
+  }
+
+  // 줄별 배경 박스 — 크로플 네모 박스 자막(각진 · 줄마다 다른 색)
+  if (style.lineBox === 'per-line') {
+    const padX = lay.fontPx * (style.boxPadX ?? 0.45);
+    const padY = lay.fontPx * (style.boxPadY ?? 0.3);
+    const colors = style.lineBoxColors?.length ? style.lineBoxColors : [style.boxColor];
+    const opacity = style.boxOpacity > 0.001 ? style.boxOpacity : 0.97;
+    lay.lines.forEach((line, li) => {
+      if (!line.tokens.length) return;
+      const c = colors[li % colors.length];
+      // 'none' = 이 줄은 박스 없이 — 크로플의 "첫 줄만 박스" 스타일
+      if (!c || c === 'none') return;
+      const top = line.baseline - lay.fontPx * 0.84 - padY;
+      const bw = line.width + padX * 2;
+      const bh = lay.fontPx + padY * 2;
+      const bx = line.startX - padX;
+      const radius = (style.lineBoxRadius ?? 0) * lay.fontPx;
+      const p = labelPath(radius > 0.5 ? 'pill' : 'square', bx, top, bw, bh, radius);
+      if (!p) return;
+      ctx.save();
+      ctx.fillStyle = rgba(c, opacity);
+      ctx.fill(p);
+      ctx.restore();
+    });
   }
 
   const activeIdx = style.preset === 'highlight' ? activeWordIndex(cue, tRel) : null;
+  const lineColors = style.lineColors?.length ? style.lineColors : null;
 
   const intensity = Math.max(0, Math.min(100, style.wobble)) / 100;
   lay.lines.forEach((line, li) => {
@@ -305,10 +320,11 @@ function drawCue(
       scale = bounceScale(tRel - li * 0.045);
       if (scale <= 0.01) return;
     }
+    const lineColor = lineColors ? (lineColors[li % lineColors.length] ?? style.color) : style.color;
     const lineCenter = line.startX + line.width / 2;
     line.tokens.forEach((tok) => {
       const isActive = activeIdx !== null && tok.wordIndex === activeIdx;
-      const color = isActive ? style.accent : style.color;
+      const color = isActive ? style.accent : lineColor;
       // 지글지글일 때는 단어 확대를 끄고 흔들림만 적용한다(백엔드와 동일).
       const extra = intensity > 0.001 ? 1 : isActive ? style.highlightScale : 1;
       const tokScale = scale * extra;
@@ -318,6 +334,56 @@ function drawCue(
         seed, tAbs, cueIdx * 100000 + tok.wordIndex * 1000);
     });
   });
+
+  // `* 문구 *` 별표 데코 — 글자 덩어리 양옆️ ✳ 두 개
+  if (style.asterisk && lay.lines.length) {
+    const minX = Math.min(...lay.lines.map((l) => l.startX));
+    const maxX = Math.max(...lay.lines.map((l) => l.startX + l.width));
+    drawLabelSparks(
+      ctx,
+      { x: minX, y: lay.blockTop, w: Math.max(1, maxX - minX), h: lay.blockHeight },
+      lineColors ? (lineColors[0] ?? style.color) : style.color,
+      { size: lay.fontPx * 0.3, gap: lay.fontPx * 0.24 },
+    );
+  }
+}
+
+/** 자막 블록 박스 패스 — 둥근 네모 / 알약 캡슐 / 폭발 배지 */
+function cueBoxPath(
+  shape: 'rect' | 'pill' | 'burst',
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+  fontPx: number,
+): Path2D | null {
+  if (shape === 'burst') {
+    const pad = fontPx * 0.12;
+    return burstLabelPath(x - pad, y - pad, w + pad * 2, h + pad * 2);
+  }
+  if (shape === 'pill') return labelPath('pill', x, y, w, h, h / 2);
+  return labelPath('square', x, y, w, h, Math.min(radius, w / 2, h / 2));
+}
+
+/** 말풍선 꼬리 패스 — 블록 박스 아래로 붙는 삼각형 */
+function cueTailPath(
+  tail: 'bottom' | 'bottom-left' | 'bottom-right',
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fontPx: number,
+): Path2D {
+  const tw = Math.min(w * 0.34, fontPx * 1.6);
+  const th = fontPx * 0.85;
+  const tx = tail === 'bottom-left' ? x + w * 0.14 : tail === 'bottom-right' ? x + w * 0.86 - tw : x + w / 2 - tw / 2;
+  const p = new Path2D();
+  p.moveTo(tx, y + h - 1);
+  p.lineTo(tx + tw, y + h - 1);
+  p.lineTo(tx + tw * 0.38, y + h + th);
+  p.closePath();
+  return p;
 }
 
 function drawToken(

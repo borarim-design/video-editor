@@ -4,6 +4,7 @@
 import type { HookTitle, MintHeader, SpeedLines } from '../types';
 import { fontFamilyName } from '../design-kit/fonts';
 import { drawBubbleCard } from '../design-kit/bubbles';
+import { drawLabel, drawLabelSparks, labelPath, burstLabelPath } from '../design-kit/labels';
 import { hookDecorOf } from '../design-kit/presets';
 import {
   SPACE_ADVANCE,
@@ -134,15 +135,26 @@ export function drawHook(
   }
 
   if (lay.box) {
-    ctx.fillStyle = rgba(hook.boxColor, hook.boxOpacity);
-    ctx.beginPath();
-    const radius = Math.min(hook.boxRadius * lay.fontPx, lay.box.w / 2, lay.box.h / 2);
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(lay.box.x, lay.box.y, lay.box.w, lay.box.h, radius);
-    } else {
-      ctx.rect(lay.box.x, lay.box.y, lay.box.w, lay.box.h);
+    // 박스 모양 — 크로플 라벨처럼 각진 네모 / 알약 캡슐 / 폭발 배지
+    const shape = hook.boxShape ?? 'rect';
+    const pad = shape === 'burst' ? lay.fontPx * 0.18 : 0;
+    const path =
+      shape === 'burst'
+        ? burstLabelPath(lay.box.x - pad, lay.box.y - pad, lay.box.w + pad * 2, lay.box.h + pad * 2)
+        : shape === 'pill'
+          ? labelPath('pill', lay.box.x, lay.box.y, lay.box.w, lay.box.h, lay.box.h / 2)
+          : labelPath(
+              'square',
+              lay.box.x,
+              lay.box.y,
+              lay.box.w,
+              lay.box.h,
+              Math.min(hook.boxRadius * lay.fontPx, lay.box.w / 2, lay.box.h / 2),
+            );
+    if (path) {
+      ctx.fillStyle = rgba(hook.boxColor, hook.boxOpacity);
+      ctx.fill(path);
     }
-    ctx.fill();
   }
 
   // 제목 전체를 감싸는 말풍선 카드 — 글자 아래·테두리 위에 먼저 깔린다
@@ -560,9 +572,14 @@ function drawHookTag(
   const family = fontFamilyName(tag.font ?? hook.font, hook.weight);
   ctx.font = `400 ${tagPx}px "${family}", "Malgun Gothic", sans-serif`;
   const width = ctx.measureText(tag.text).width;
-  const padX = tagPx * 0.8;
-  const boxW = width + padX * 2;
-  const boxH = tagPx * 1.5;
+  const shape = tag.shape ?? 'square';
+  const padX = tagPx * (shape === 'burst' ? 1.15 : 0.8);
+  const textW = width + padX * 2;
+  const textH = tagPx * 1.5;
+  // 폭발 배지는 뾰족이가 글자 밖으로 나오므로 상자를 함께 키운다.
+  const spikePad = shape === 'burst' ? tagPx * 0.34 : 0;
+  const boxW = textW + spikePad * 2;
+  const boxH = textH + spikePad * 2;
   const centerX = W / 2 + (tag.offsetX ?? 0) * W;
   // 위 태그는 제목 위로, 아래 태그는 제목 아래로 띄운다
   const centerY =
@@ -573,18 +590,22 @@ function drawHookTag(
   ctx.save();
   ctx.translate(centerX, centerY);
   if (Math.abs(tag.rotate) > 0.01) ctx.rotate((tag.rotate * Math.PI) / 180);
-  if (tag.background && tag.background !== 'none') {
-    const radius = Math.min(boxH / 2, tagPx * (tag.radius ?? 0.16));
-    ctx.fillStyle = tag.background;
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, radius);
-    } else {
-      ctx.rect(-boxW / 2, -boxH / 2, boxW, boxH);
-    }
+  if (shape === 'asterisk') {
+    // `* 텍스트 *` — 박스 없이 양옆에 ✳
+    drawLabelSparks(ctx, { x: -textW / 2, y: -textH / 2, w: textW, h: textH }, tag.color, {
+      size: tagPx * 0.34,
+    });
+  } else if (tag.background && tag.background !== 'none') {
+    // 바탕 — 각진 네모 / 알약 캡슐 / 폭발 배지 (크로플 라벨)
+    const radius = shape === 'pill' ? boxH / 2 : Math.min(boxH / 2, tagPx * (tag.radius ?? 0.16));
+    const path = drawLabel(
+      ctx,
+      { x: -boxW / 2, y: -boxH / 2, w: boxW, h: boxH },
+      { shape, fill: tag.background, radius, border: tag.borderColor, borderWidth: (tag.borderWidth ?? 0) * tagPx },
+    );
     // 꼬리 달린 말풍선 태그 — 박스 아래로 짧은 꼬리를 이어 붙인다
     const tagTail = tag.tail ?? 'none';
-    if (tagTail !== 'none') {
+    if (path && tagTail !== 'none') {
       const tw = Math.min(boxW * 0.3, tagPx * 0.9);
       const th = tagPx * 0.5;
       const tx =
@@ -593,18 +614,19 @@ function drawHookTag(
           : tagTail === 'bottom-right'
             ? boxW / 2 - boxW * 0.16 - tw
             : -tw / 2;
-      ctx.moveTo(tx, boxH / 2 - 1);
-      ctx.lineTo(tx + tw, boxH / 2 - 1);
-      ctx.lineTo(tx + tw * 0.35, boxH / 2 + th);
-      ctx.closePath();
-    }
-    ctx.fill();
-    // 얇은 검정 테두리 — 민트 박스 템플릿의 직각 라벨
-    const borderW = tag.borderWidth ?? 0;
-    if (borderW > 0) {
-      ctx.lineWidth = Math.max(1, tagPx * borderW);
-      ctx.strokeStyle = tag.borderColor ?? '#111111';
-      ctx.stroke();
+      const tail = new Path2D();
+      tail.moveTo(tx, boxH / 2 - 1);
+      tail.lineTo(tx + tw, boxH / 2 - 1);
+      tail.lineTo(tx + tw * 0.35, boxH / 2 + th);
+      tail.closePath();
+      ctx.fillStyle = tag.background;
+      ctx.fill(tail);
+      if (tag.borderColor && (tag.borderWidth ?? 0) > 0) {
+        ctx.lineWidth = Math.max(1, tagPx * (tag.borderWidth ?? 0));
+        ctx.strokeStyle = tag.borderColor;
+        ctx.lineJoin = 'round';
+        ctx.stroke(tail);
+      }
     }
   }
   ctx.font = `400 ${tagPx}px "${family}", "Malgun Gothic", sans-serif`;

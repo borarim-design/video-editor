@@ -313,6 +313,12 @@ function styleFor(text: TextDoc): SubtitleStyle {
     glow: text.glow ?? 0,
     shadow: text.shadow ?? DEFAULT_STYLE.shadow,
     boxTail: text.boxTail ?? 'none',
+    boxShape: text.boxShape ?? 'rect',
+    lineColors: text.lineColors,
+    lineBox: text.lineBox ?? 'none',
+    lineBoxColors: text.lineBoxColors,
+    lineBoxRadius: text.lineBoxRadius,
+    asterisk: text.asterisk ?? false,
   };
 }
 

@@ -90,6 +90,14 @@ export function subtitleTextPatch(def: PresetDef, text: TextDoc): Partial<TextDo
     glow: Math.max(0, Math.min(1, s.glow ?? 0)),
     shadow: s.shadow ?? text.shadow ?? 0.1,
     boxTail: s.boxTail ?? 'none',
+    // 크로플 자막 — 박스 모양·줄별 색·줄별 박스·별표는 프리셋이 언제나 정한다
+    // (프리셋을 바꾸면 이전 프리셋의 투톤·박스가 남지 않게)
+    boxShape: s.boxShape ?? 'rect',
+    lineColors: s.lineColors ? [...s.lineColors] : undefined,
+    lineBox: s.lineBox ?? 'none',
+    lineBoxColors: s.lineBoxColors ? [...s.lineBoxColors] : undefined,
+    lineBoxRadius: s.lineBoxRadius,
+    asterisk: s.asterisk ?? false,
   };
 }
 

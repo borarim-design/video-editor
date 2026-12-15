@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import type { Card, CardStyle, Doc, PhotoAdjust } from '../../types';
 import { getTheme, THEMES } from '../../themes';
 import { readImageFile, preloadImage } from '../../images';
-import { PATTERN_KINDS, PATTERNS, isPatternSrc, patternBySrc, type PatternKind } from '../../../design-kit/patterns';
+import { PATTERN_KINDS, PATTERNS, isPatternSrc, patternBySrc, SCREEN_PATTERN_GROUPS, SCREEN_PATTERNS, screenPatternBySrc, screenPatternsOf, isScreenPatternSrc, type PatternKind, type ScreenPatternGroup } from '../../../design-kit/patterns';
 import { Section, Slider, ColorField, Segmented } from '../ui';
 
-type BgMode = 'theme' | 'solid' | 'gradient' | 'photo' | 'pattern';
+type BgMode = 'theme' | 'solid' | 'gradient' | 'photo' | 'pattern' | 'screen';
 
 export function ThemePanel({
   doc,
@@ -32,6 +32,8 @@ export function ThemePanel({
 
   /** 패턴 탭에서 마지막으로 고른 무늬 필터 — 카드를 넘겨도 유지한다 */
   const [patternKind, setPatternKind] = useState<PatternKind | 'all'>('all');
+  /** 텍스트 화면 탭의 무늬 필터 */
+  const [screenGroup, setScreenGroup] = useState<ScreenPatternGroup | 'all'>('all');
 
   const isThemeBg =
     st.bgType !== 'photo' &&
@@ -39,11 +41,22 @@ export function ThemePanel({
     (st.bgType === 'solid' ? st.bgSolid === t.bgSolid : st.gradFrom === t.gradFrom && st.gradTo === t.gradTo);
 
   const photoIsPattern = st.bgType === 'photo' && isPatternSrc(st.photo?.src);
-  const currentPattern = photoIsPattern ? patternBySrc(st.photo?.src) : null;
+  const photoIsScreen = st.bgType === 'photo' && isScreenPatternSrc(st.photo?.src);
+  const currentPattern = photoIsPattern && !photoIsScreen ? patternBySrc(st.photo?.src) : null;
+  const currentScreen = photoIsScreen ? screenPatternBySrc(st.photo?.src) : null;
 
-  const mode: BgMode = photoIsPattern ? 'pattern' : st.bgType === 'photo' ? 'photo' : isThemeBg ? 'theme' : (st.bgType as BgMode);
+  const mode: BgMode = photoIsScreen
+    ? 'screen'
+    : photoIsPattern
+      ? 'pattern'
+      : st.bgType === 'photo'
+        ? 'photo'
+        : isThemeBg
+          ? 'theme'
+          : (st.bgType as BgMode);
 
   const patternList = patternKind === 'all' ? PATTERNS : PATTERNS.filter((p) => p.patternId === patternKind);
+  const screenList = screenPatternsOf(screenGroup);
 
   /** 패턴 하나를 이 장의 사진 배경으로 얹는다(사진 배경과 같은 렌더 경로). */
   const applyPattern = (src: string, target: 'card' | 'all' = 'card') => {
@@ -82,8 +95,13 @@ export function ThemePanel({
       else fileRef.current?.click();
     }
     if (m === 'pattern') {
-      if (photoIsPattern) return;
+      if (photoIsPattern && !photoIsScreen) return;
       const first = currentPattern ?? PATTERNS[0];
+      applyPattern(first.src);
+    }
+    if (m === 'screen') {
+      if (photoIsScreen) return;
+      const first = currentScreen ?? SCREEN_PATTERNS[0];
       applyPattern(first.src);
     }
   };
@@ -167,6 +185,7 @@ export function ThemePanel({
               { value: 'gradient', label: '그라데이션' },
               { value: 'photo', label: '사진' },
               { value: 'pattern', label: '패턴' },
+              { value: 'screen', label: '화면' },
             ]}
           />
         </div>
@@ -254,6 +273,71 @@ export function ThemePanel({
               </>
             )}
             <div className="hint">패턴 위에 글자가 묻히면 ‘어둡게’를 15~30% 정도 두세요. 내보낸 PNG 에도 그대로 들어갑니다.</div>
+          </div>
+        )}
+
+        {mode === 'screen' && (
+          <div data-testid="screen-panel">
+            {/* 크로플 텍스트 화면 배경 — 다크 도트·모눈·깅엄·그라데이션 (IMG_2789) */}
+            <div className="pat-chips" data-testid="screen-chips">
+              <button
+                type="button"
+                className={`pat-chip ${screenGroup === 'all' ? 'active' : ''}`}
+                data-testid="screen-kind-all"
+                onClick={() => setScreenGroup('all')}
+              >
+                전체
+              </button>
+              {SCREEN_PATTERN_GROUPS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  className={`pat-chip ${screenGroup === g.id ? 'active' : ''}`}
+                  data-testid={`screen-kind-${g.id}`}
+                  onClick={() => setScreenGroup(g.id)}
+                >
+                  {g.name}
+                </button>
+              ))}
+            </div>
+
+            <div className="pat-grid" data-testid="screen-grid">
+              {screenList.map((pat) => {
+                const active = st.photo?.src === pat.src;
+                return (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    className={`pat-cell ${active ? 'active' : ''}`}
+                    data-testid={`screen-${pat.id}`}
+                    title={pat.name}
+                    onClick={() => applyPattern(pat.src)}
+                  >
+                    <img src={pat.thumb} alt={pat.name} loading="lazy" decoding="async" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="row" style={{ marginTop: 8 }}>
+              <button type="button" className="btn primary" data-testid="screen-apply-all" onClick={() => st.photo && applyPattern(st.photo.src, 'all')}>
+                이 배경을 전체 {doc.cards.length}장에
+              </button>
+              <button type="button" className="btn ghost" data-testid="screen-clear" onClick={() => updateStyle({ bgType: 'solid', photo: null })}>
+                배경 빼기
+              </button>
+            </div>
+
+            {st.photo && (
+              <>
+                <div className="hint" data-testid="screen-selected" style={{ marginBottom: 6 }}>
+                  지금 배경: {currentScreen ? currentScreen.name : '텍스트 화면'} · 모두 {SCREEN_PATTERNS.length}종
+                </div>
+                <Slider label="확대" value={st.photo.scale} min={100} max={320} suffix="%" onChange={(v) => updateStyle({ photo: { ...st.photo!, scale: v } })} />
+                <Slider label="어둡게" value={st.photo.dim} min={0} max={90} suffix="%" onChange={(v) => updateStyle({ photo: { ...st.photo!, dim: v } })} testId="screen-dim" />
+              </>
+            )}
+            <div className="hint">글자 화면 감성 배경이에요 — 다크 도트·모눈은 흰 글씨, 크림·라벤더는 검정 글씨와 어울립니다.</div>
           </div>
         )}
 

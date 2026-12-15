@@ -25,7 +25,7 @@ import {
   PHOTO_WIDTH_MAX,
   PHOTO_WIDTH_MIN,
 } from '../../types';
-import { BUBBLE_PALETTE } from '../../layout';
+import { BUBBLE_PALETTE, bubbleSwatch } from '../../layout';
 import { FONTS, availableWeights, nearestWeight } from '../../fonts';
 import { readImageFile } from '../../images';
 import { Section, Slider, Segmented } from '../ui';
@@ -262,7 +262,7 @@ export function StickerPanel({
                   >
                     <span
                       className="sticker-dot"
-                      style={{ background: BUBBLE_PALETTE[s.style]?.fill ?? '#fff' }}
+                      style={{ background: bubbleSwatch(BUBBLE_PALETTE[s.style] ?? BUBBLE_PALETTE.white) }}
                       aria-hidden="true"
                     />
                     <span className="sticker-chip-text">{(s.text || '(빈 말풍선)').split('\n')[0]}</span>
@@ -369,7 +369,7 @@ export function StickerPanel({
                       data-testid={`sticker-style-${id}`}
                       aria-label={BUBBLE_STYLE_LABEL[id]}
                       title={BUBBLE_STYLE_LABEL[id]}
-                      style={{ background: BUBBLE_PALETTE[id].fill, color: BUBBLE_PALETTE[id].text }}
+                      style={{ background: bubbleSwatch(BUBBLE_PALETTE[id]), color: BUBBLE_PALETTE[id].text }}
                       onClick={() => patch({ style: id as BubbleStyle })}
                     >
                       가

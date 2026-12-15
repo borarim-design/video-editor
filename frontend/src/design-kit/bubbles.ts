@@ -46,6 +46,16 @@ export const BUBBLE_COLORS: BubbleColorId[] = [
   'coral',
   'blue',
   'kakao',
+  // 2026-12-15 크로플(VLLO) 말풍선 스크린샷(IMG_2788) — 유광 그라데이션 7색 + 얇은 테두리 2종
+  'grad-sky',
+  'grad-pink',
+  'grad-mint',
+  'grad-lavender',
+  'grad-lime',
+  'grad-silver',
+  'grad-charcoal',
+  'outline-white',
+  'outline-ink',
 ];
 export const BUBBLE_COLOR_LABEL: Record<BubbleColorId, string> = {
   white: '화이트',
@@ -57,10 +67,29 @@ export const BUBBLE_COLOR_LABEL: Record<BubbleColorId, string> = {
   coral: '코랄',
   blue: '아이 블루',
   kakao: '카톡 옐로우',
+  'grad-sky': '하늘 그라데이션',
+  'grad-pink': '핑크 그라데이션',
+  'grad-mint': '민트 그라데이션',
+  'grad-lavender': '라벤더 그라데이션',
+  'grad-lime': '라임 그라데이션',
+  'grad-silver': '실버 화이트',
+  'grad-charcoal': '차콜 블랙 그라데이션',
+  'outline-white': '테두리 화이트',
+  'outline-ink': '테두리 차콜',
 };
 
+export interface BubblePalette {
+  fill: string;
+  text: string;
+  stroke: string;
+  /** 있으면 `fill` 대신 이 두 색의 대각선 그라데이션으로 채운다(유광 말풍선) */
+  grad?: [string, string];
+  /** 테두리 두께 배율 — 없으면 1 (얇은 테두리형은 2 안팎) */
+  strokeScale?: number;
+}
+
 /** 스티커 바탕·글자·테두리 색 — 글자가 항상 읽히도록 대비를 고정해 둔다. */
-export const BUBBLE_PALETTE: Record<BubbleColorId, { fill: string; text: string; stroke: string }> = {
+export const BUBBLE_PALETTE: Record<BubbleColorId, BubblePalette> = {
   white: { fill: '#FFFFFF', text: '#141414', stroke: 'rgba(20,20,20,0.12)' },
   yellow: { fill: '#FFD84D', text: '#1B1200', stroke: 'rgba(27,18,0,0.16)' },
   pink: { fill: '#FFD1E3', text: '#3D0F22', stroke: 'rgba(61,15,34,0.14)' },
@@ -70,7 +99,23 @@ export const BUBBLE_PALETTE: Record<BubbleColorId, { fill: string; text: string;
   coral: { fill: '#FF7A6B', text: '#FFFFFF', stroke: 'rgba(255,255,255,0.22)' },
   blue: { fill: '#0A84FF', text: '#FFFFFF', stroke: 'rgba(255,255,255,0.3)' },
   kakao: { fill: '#FEE500', text: '#1B1200', stroke: 'rgba(27,18,0,0.16)' },
+  // 유광 그라데이션 — 왼쪽 위가 밝고 오른쪽 아래로 진해지는 크로플 말풍선
+  'grad-sky': { fill: '#8FD4FF', text: '#08243B', stroke: 'rgba(8,36,59,0.18)', grad: ['#DCF2FF', '#63C4F7'] },
+  'grad-pink': { fill: '#FF8FB8', text: '#3A0A1D', stroke: 'rgba(58,10,29,0.18)', grad: ['#FFE1EC', '#FF6FA5'] },
+  'grad-mint': { fill: '#7DE8C0', text: '#0A3226', stroke: 'rgba(10,50,38,0.18)', grad: ['#DFFFF3', '#57DFA9'] },
+  'grad-lavender': { fill: '#B6A0FF', text: '#21153F', stroke: 'rgba(33,21,63,0.2)', grad: ['#EFE7FF', '#9C7BFF'] },
+  'grad-lime': { fill: '#C7F05A', text: '#1E2A06', stroke: 'rgba(30,42,6,0.18)', grad: ['#F2FFC2', '#AEE43C'] },
+  'grad-silver': { fill: '#E7EAF0', text: '#1A1D24', stroke: 'rgba(26,29,36,0.16)', grad: ['#FFFFFF', '#CDD4E0'] },
+  'grad-charcoal': { fill: '#2A2D34', text: '#FFFFFF', stroke: 'rgba(255,255,255,0.22)', grad: ['#5B616B', '#16181E'] },
+  // 얇은 테두리형 — 그림자를 빼고 선으로만 맺은 크로플 기본 말풍선
+  'outline-white': { fill: '#FFFFFF', text: '#141414', stroke: '#141414', strokeScale: 2.1 },
+  'outline-ink': { fill: '#1B1E24', text: '#FFFFFF', stroke: '#F4F5F7', strokeScale: 2.1 },
 };
+
+/** UI 스와치 배경 CSS — 그라데이션이면 CSS 그라데이션으로 보여 준다. */
+export function bubbleSwatch(pal: BubblePalette): string {
+  return pal.grad ? `linear-gradient(150deg, ${pal.grad[0]}, ${pal.grad[1]})` : pal.fill;
+}
 
 export const BUBBLE_TAILS: BubbleTailId[] = [
   'none',
@@ -537,7 +582,23 @@ function burstPath(f: BubbleFrameShape): Path2D {
 /** 말풍선 몸통 하나를 그린다 — 바탕 → (모양별) 테두리 → 그림자 */
 export function drawBubbleShape(
   ctx: Ctx,
-  s: { x: number; y: number; w: number; h: number; r: number; fill: string; stroke: string; lw: number; variant: BubbleShapeKind; seed: number; tail?: TailRect },
+  s: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    r: number;
+    fill: string;
+    stroke: string;
+    lw: number;
+    variant: BubbleShapeKind;
+    seed: number;
+    tail?: TailRect;
+    /** 유광 그라데이션 — 있으면 `fill` 대신 이 두 색으로 칠한다. */
+    grad?: [string, string];
+    /** 테두리 두께 배율 — 얇은 테두리형(크로플)은 2 안팎. 없으면 1 */
+    strokeScale?: number;
+  },
 ): void {
   const kind = s.variant;
   const fill = s.fill;
@@ -545,6 +606,16 @@ export function drawBubbleShape(
   ctx.save();
   const f = bubbleFrame(ctx, s);
   const unit = Math.min(f.w, f.h);
+  const strokeScale = Math.max(0.5, s.strokeScale ?? 1);
+  // 그라데이션은 몸통 상자를 대각선으로 가른다 — 왼쪽 위가 밝고 오른쪽 아래가 진하다.
+  const paint: string | CanvasGradient = s.grad
+    ? (() => {
+        const g = ctx.createLinearGradient(f.x + f.w * 0.12, f.y, f.x + f.w * 0.78, f.y + f.h * 1.08);
+        g.addColorStop(0, s.grad![0]);
+        g.addColorStop(1, s.grad![1]);
+        return g;
+      })()
+    : fill;
 
   if (kind === 'comic') {
     const path = bubbleBodyPath(f, f.r, 'blade');
@@ -554,7 +625,7 @@ export function drawBubbleShape(
     ctx.fillStyle = light ? 'rgba(17,15,20,0.92)' : 'rgba(0,0,0,0.62)';
     ctx.fill(path);
     ctx.restore();
-    ctx.fillStyle = fill;
+    ctx.fillStyle = paint;
     ctx.fill(path);
     ctx.lineJoin = 'round';
     ctx.lineWidth = clampNum(unit * 0.075, 2.5, 9);
@@ -563,7 +634,7 @@ export function drawBubbleShape(
   } else if (kind === 'handdrawn') {
     const path = handDrawnPath(f, s.seed);
     const ink = light ? 'rgba(52,40,32,0.8)' : 'rgba(255,250,242,0.9)';
-    ctx.fillStyle = fill;
+    ctx.fillStyle = paint;
     ctx.fill(path);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -612,7 +683,7 @@ export function drawBubbleShape(
       for (const [ex, ey, er] of dirs) {
         const cp = new Path2D();
         cp.ellipse(ex, ey, er, er, 0, 0, Math.PI * 2);
-        ctx.fillStyle = fill;
+        ctx.fillStyle = paint;
         ctx.fill(cp);
         ctx.strokeStyle = ink;
         ctx.lineWidth = clampNum(unit * 0.03, 1.5, 3.6);
@@ -624,7 +695,7 @@ export function drawBubbleShape(
     ctx.shadowColor = 'rgba(0,0,0,0.16)';
     ctx.shadowBlur = clampNum(unit * 0.16, 6, 22);
     ctx.shadowOffsetY = clampNum(unit * 0.05, 2, 8);
-    ctx.fillStyle = fill;
+    ctx.fillStyle = paint;
     ctx.fill(path);
     ctx.restore();
     ctx.lineJoin = 'round';
@@ -639,7 +710,7 @@ export function drawBubbleShape(
     ctx.fillStyle = light ? 'rgba(20,17,26,0.3)' : 'rgba(0,0,0,0.35)';
     ctx.fill(path);
     ctx.restore();
-    ctx.fillStyle = fill;
+    ctx.fillStyle = paint;
     ctx.fill(path);
     ctx.lineJoin = 'round';
     ctx.lineWidth = clampNum(unit * 0.03, 2, 5);
@@ -648,13 +719,16 @@ export function drawBubbleShape(
   } else {
     const path = bubbleBodyPath(f, f.r, 'soft');
     ctx.save();
-    ctx.shadowColor = 'rgba(12,18,30,0.22)';
-    ctx.shadowBlur = clampNum(unit * 0.26, 8, 34);
-    ctx.shadowOffsetY = clampNum(unit * 0.07, 2, 10);
-    ctx.fillStyle = fill;
+    // 얇은 테두리형(크로플)은 그림자를 빼고 선으로만 맺는다 — 사진 위에서 깔끔하게
+    if (strokeScale < 1.6) {
+      ctx.shadowColor = 'rgba(12,18,30,0.22)';
+      ctx.shadowBlur = clampNum(unit * 0.26, 8, 34);
+      ctx.shadowOffsetY = clampNum(unit * 0.07, 2, 10);
+    }
+    ctx.fillStyle = paint;
     ctx.fill(path);
     ctx.restore();
-    ctx.lineWidth = clampNum(unit * 0.016, 1.2, 2.4);
+    ctx.lineWidth = clampNum(unit * 0.016, 1.2, 2.4) * strokeScale;
     ctx.strokeStyle = s.stroke;
     ctx.stroke(path);
   }
@@ -759,6 +833,8 @@ export function drawBubbleStickers(
       variant: kind,
       seed: seedOf(`${bubble.id}:${kind}:${bw}x${bh}`),
       tail,
+      grad: pal.grad,
+      strokeScale: pal.strokeScale,
     });
 
     ctx.font = font;

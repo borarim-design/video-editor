@@ -33,7 +33,17 @@ export type Preset =
   /** 제주 빈속 3D — 속을 비운 글자 + 흰 외곽선 + 깊은 그림자 */
   | 'hollow-3d'
   /** 네온 글로우 — 외곽선 없이 번지는 빛그림자만 */
-  | 'glow-soft';
+  | 'glow-soft'
+  /** 크로플(VLLO) 자막 스타일 — 말풍선· 투톤 · 네모 박스 · 폭발 배지 · 별표 */
+  | 'crop-bubble'
+  | 'crop-two-tone'
+  | 'crop-two-tone-mint'
+  | 'crop-box-pink'
+  | 'crop-box-mint'
+  | 'crop-box-black'
+  | 'crop-box-white'
+  | 'crop-burst'
+  | 'crop-sparkle';
 export type Aspect = 'original' | '9:16' | '1:1' | '16:9' | '4:5' | '3:4';
 export type MaskMode = 'blur' | 'pixelate';
 export type MaskShape = 'rect' | 'ellipse' | 'circle';
@@ -68,6 +78,18 @@ export interface SubtitleStyle {
   glow?: number;
   /** 자막 박스에 꼬리를 달아 말풍선처럼 그린다. 없으면 'none'. */
   boxTail?: BoxTail;
+  /** 박스 모양 — 크로플 자막(IMG_2787·C2DC5F65). 없으면 'rect'(지금까지의 둥근 네모). */
+  boxShape?: 'rect' | 'pill' | 'burst';
+  /** 줄마다 다른 글자색 — 투톤 자막. 없으면 color 하나. */
+  lineColors?: string[];
+  /** 줄마다 배경 박스 — 네모 박스 자막. 없으면 'none'. */
+  lineBox?: 'none' | 'per-line';
+  /** 줄별 박스 색(순서대로 돌려 쓴다) — 없으면 boxColor. */
+  lineBoxColors?: string[];
+  /** 줄별 박스 모서리(글자 크기 대비) — 0 이면 각진 네모. 없으면 boxRadius. */
+  lineBoxRadius?: number;
+  /** 블록 양열에 ✳ 별표 데코 — `* 문구 *` 크로플 감성. 없으면 false. */
+  asterisk?: boolean;
 }
 
 export interface ProjectMeta {
@@ -188,6 +210,16 @@ export type HookPreset =
   | 'cut-mint'
   /** 크리에이터 민트 박스 — 번호 칸 + 제목 칸 헤더 + 진행 바 */
   | 'cut-mint-number'
+  /** 크로플(VLLO) 라벨·배지 — IMG_2787의 색·모양을 그대로 */
+  | 'crop-label-magenta'
+  | 'crop-label-lime'
+  | 'crop-label-butter'
+  | 'crop-label-black'
+  | 'crop-label-white'
+  | 'crop-label-burgundy'
+  | 'crop-capsule'
+  | 'crop-burst-badge'
+  | 'crop-asterisk'
   | 'plain';
 
 /** 줄 배경 바 모양 — 둥근 형광펜 바 / 찢어진 종이 조각 */
@@ -213,6 +245,8 @@ export interface HookTag {
   strokeWidth?: number;
   /** 태그를 말풍선처럼 — 아래 꼬리를 달아 붙인 스티커 느낌으로 그린다. 없으면 'none'. */
   tail?: 'none' | 'bottom' | 'bottom-left' | 'bottom-right';
+  /** 박스 모양 — 크로플 라벨(IMG_2787). 없으면 각진 네모(기존 라운드와 같음). */
+  shape?: 'square' | 'pill' | 'burst' | 'asterisk';
   /** 박스 테두리 — 크리에이터 민트 박스의 얇은 검정 테두리 */
   borderColor?: string;
   borderWidth?: number;
@@ -354,6 +388,8 @@ export interface HookTitle {
   boxColor: string;
   boxOpacity: number;
   boxRadius: number;
+  /** 제목을 감싸는 박스 모양 — 크로플 라벨(각진·캡슐·폭발). 없으면 'rect'. */
+  boxShape?: 'rect' | 'pill' | 'burst';
   pillColor: string;
   pillOpacity: number;
   subColor: string;
@@ -490,7 +526,9 @@ export interface OverlayState {
 
 /** 말풍선 모양 6종 — 카드뉴스 스튜디오에서 옮긴 디자인 */
 export type BubbleShapeKind = 'imessage' | 'comic' | 'handdrawn' | 'glass' | 'cloud' | 'burst';
-/** 말풍선 색 9종 */
+/**
+ * 말풍선 색 18종 — 기본 9색 + 크로플(VLLO) 유광 그라데이션 7색 + 얇은 테두리 2색.
+ */
 export type BubbleColorId =
   | 'white'
   | 'yellow'
@@ -500,7 +538,16 @@ export type BubbleColorId =
   | 'sky'
   | 'coral'
   | 'blue'
-  | 'kakao';
+  | 'kakao'
+  | 'grad-sky'
+  | 'grad-pink'
+  | 'grad-mint'
+  | 'grad-lavender'
+  | 'grad-lime'
+  | 'grad-silver'
+  | 'grad-charcoal'
+  | 'outline-white'
+  | 'outline-ink';
 /** 말풍선 꼬리 방향 9종 */
 export type BubbleTailId =
   | 'none'

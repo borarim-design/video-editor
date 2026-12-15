@@ -5,6 +5,7 @@ import { getImage } from './images';
 import { mix } from './colors';
 import { drawOverlays } from '../design-kit/widgets';
 import { drawStickers } from '../design-kit/stickers';
+import { drawLabel, drawLabelSparks } from '../design-kit/labels';
 import { overlaysFor, photoStickersFrom } from './widgets';
 
 type Ctx = CanvasRenderingContext2D;
@@ -75,6 +76,8 @@ function drawBubbleShape(ctx: Ctx, s: BubbleShape) {
     variant: s.variant ?? 'imessage',
     seed: s.seed ?? 1,
     tail: s.tail,
+    grad: s.bubbleGrad,
+    strokeScale: s.strokeScale,
   });
 }
 
@@ -243,11 +246,15 @@ function drawChip(ctx: Ctx, chip: Chip) {
     const by = top - bg.padY;
     const bw = w + bg.padX * 2;
     const bh = chip.size * 1.14 + bg.padY * 2;
-    ctx.save();
-    ctx.fillStyle = bg.color;
-    roundRectPath(ctx, bx, by, bw, bh, bg.radius);
-    ctx.fill();
-    if (bg.tail) {
+    const shape = bg.shape ?? (bg.tail ? 'pill' : 'square');
+    if (shape === 'asterisk') {
+      // `* 문구 *` — 박스 없이 양열에 ✳ 두 개 (크로플 라벨)
+      drawLabelSparks(ctx, { x: bx, y: by, w: bw, h: bh }, chip.color, { size: chip.size * 0.32, gap: chip.size * 0.12 });
+    } else if (bg.tail) {
+      ctx.save();
+      ctx.fillStyle = bg.color;
+      roundRectPath(ctx, bx, by, bw, bh, bg.radius);
+      ctx.fill();
       const tx = bg.tail.side === 'left' ? bx + bw * 0.16 : bg.tail.side === 'right' ? bx + bw * 0.68 : bx + bw / 2 - bw * 0.09;
       ctx.beginPath();
       ctx.moveTo(tx, by + bh - 2);
@@ -255,8 +262,15 @@ function drawChip(ctx: Ctx, chip: Chip) {
       ctx.lineTo(tx + (bw * 0.18 + 6) * 0.28, by + bh + bg.tail.h);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
+    } else {
+      // 각진 네모 · 알약 캐슐 · 폭발 배지 — 모두비 컷 라벨과 같은 패스
+      drawLabel(ctx, { x: bx, y: by, w: bw, h: bh }, {
+        shape: shape === 'pill' ? 'pill' : shape === 'burst' ? 'burst' : 'square',
+        fill: bg.color,
+        radius: bg.radius,
+      });
     }
-    ctx.restore();
   }
   ctx.save();
   ctx.font = font;

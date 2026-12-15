@@ -8,6 +8,7 @@ import {
   BUBBLE_SHAPE_LABEL,
   BUBBLE_TAILS,
   BUBBLE_TAIL_LABEL,
+  bubbleSwatch,
   isLightColor,
   newBubble,
 } from '../../design-kit/bubbles';
@@ -73,7 +74,7 @@ export function BubbleEditor() {
               >
                 <span
                   className="mr-1 inline-block h-2.5 w-2.5 rounded-full border border-black/20 align-middle"
-                  style={{ background: pal.fill }}
+                  style={{ background: bubbleSwatch(pal) }}
                 />
                 {bubble.text.slice(0, 10) || '(빈 말풍선)'}
               </button>
@@ -82,7 +83,7 @@ export function BubbleEditor() {
         </div>
       ) : (
         <p className="text-[10px] leading-relaxed text-studio-400">
-          카톡·만화·손그림·구름·외침 6가지 모양에 색 9가지, 꼬리 방향 9가지. 미리보기에서 끌어 옮기고 모서리로 크기를
+          카톡·만화·손그림·구름·외침 6가지 모양에 색 18가지(유광 그라데이션·얇은 테두리 포함), 꼬리 방향 9가지. 미리보기에서 끌어 옮기고 모서리로 크기를
           맞출 수 있어요.
         </p>
       )}
@@ -136,7 +137,7 @@ export function BubbleEditor() {
                     className={`h-6 w-6 rounded-full border-2 ${
                       selected.style === color ? 'border-neon' : isLightColor(pal.fill) ? 'border-studio-600' : 'border-studio-500'
                     }`}
-                    style={{ background: pal.fill }}
+                    style={{ background: bubbleSwatch(pal) }}
                   />
                 );
               })}

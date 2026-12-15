@@ -21,7 +21,7 @@ import { layoutPreset } from './layout-presets';
 
 export * from './layout-types';
 export { measureText, clearMeasureCache } from './layout-text';
-export { BUBBLE_PALETTE, bubbleMetrics } from '../design-kit/bubbles';
+export { BUBBLE_PALETTE, bubbleMetrics, bubbleSwatch } from '../design-kit/bubbles';
 
 /* ---------------------------------------------------------------- 배치 */
 
@@ -155,18 +155,27 @@ function makeSubTag(
   const style = st.subTagStyle ?? 'none';
   const tilted = style === 'tilted-hl';
   const bubble = style === 'speech-bubble';
-  const size = Math.max(22, Math.round(st.bodySize * (bubble ? 0.56 : 0.52)));
-  const padX = Math.round(size * (tilted ? 0.52 : bubble ? 0.86 : 0.7));
-  const padY = Math.round(size * (tilted ? 0.2 : bubble ? 0.42 : 0.3));
+  const square = style === 'square-label';
+  const burst = style === 'burst-label';
+  const asterisk = style === 'asterisk';
+  const size = Math.max(22, Math.round(st.bodySize * (bubble ? 0.56 : burst || square ? 0.5 : 0.52)));
+  const padX = Math.round(size * (tilted ? 0.52 : bubble ? 0.86 : burst ? 0.95 : square ? 0.62 : asterisk ? 0.4 : 0.7));
+  const padY = Math.round(size * (tilted ? 0.2 : bubble ? 0.42 : burst ? 0.6 : square ? 0.28 : asterisk ? 0.26 : 0.3));
   const tailH = bubble ? Math.round(size * 0.42) : 0;
   const bg = bubble
     ? { color: bubbleFill(st), radius: Math.round(size * 0.9), padX, padY, tail: { side: align === 'center' ? ('center' as const) : ('left' as const), h: tailH } }
-    : {
-        color: tilted ? st.accent : '#FFFFFF',
-        radius: tilted ? Math.round(size * 0.22) : 999,
-        padX,
-        padY,
-      };
+    : square
+      ? { color: st.accent, radius: 0, padX, padY, shape: 'square' as const }
+      : burst
+        ? { color: st.accent, radius: 0, padX, padY, shape: 'burst' as const }
+        : asterisk
+          ? { color: 'none', radius: 0, padX, padY, shape: 'asterisk' as const }
+          : {
+              color: tilted ? st.accent : '#FFFFFF',
+              radius: tilted ? Math.round(size * 0.22) : 999,
+              padX,
+              padY,
+            };
   return {
     height: Math.round(size * 1.14 + padY * 2 + tailH),
     chip: {
@@ -177,7 +186,13 @@ function makeSubTag(
       weight: 700,
       family: st.subTagFont || 'Pretendard',
       align,
-      color: bubble ? bubbleText(st) : tilted ? st.accentText : '#141414',
+      color: bubble
+        ? bubbleText(st)
+        : tilted || square || burst
+          ? st.accentText
+          : asterisk
+            ? st.textColor
+            : '#141414',
       bg,
       ...(tilted ? { rotate: -4 } : {}),
     },
@@ -322,6 +337,8 @@ export function layoutStickers(card: Card, H: number): StickerDraw[] {
         pad,
         seed: seedOf(`${s.id}:${kind}:${bw}x${bh}`),
         tail,
+        bubbleGrad: pal.grad,
+        strokeScale: pal.strokeScale,
       },
       text: block,
       rotate: Math.max(-45, Math.min(45, s.rotate ?? 0)),

@@ -497,6 +497,152 @@ export const HOOK_PRESETS: HookPresetDef[] = [
       },
     },
   },
+  // ---------------------------------------------------------------- 크로플 라벨
+  // 2026-12-15 보라님이 보낸 크로플(VLLO) 텍스트 스크린샷(IMG_2787)의 라벨 박스·캡슐·
+  // 폭발 배지·별표 데코를 그대로 옮겼다. 박스는 `HookTitle.boxShape` 로 그린다.
+  {
+    id: 'crop-label-magenta',
+    name: '크로플 · 마젠타 라벨',
+    tagline: '마젠타 각진 박스에 흰 글씨',
+    emoji: '🟪',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 10.2, subSize: 2.3, color: '#FFFFFF', accent: '#FFFFFF',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxColor: '#ED1A82', boxOpacity: 1, boxRadius: 0.04, boxShape: 'rect', pillOpacity: 0,
+    },
+  },
+  {
+    id: 'crop-label-lime',
+    name: '크로플 · 형광연두 라벨',
+    tagline: '형광 연두 각진 박스에 검정 글씨',
+    emoji: '🟩',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 10.2, subSize: 2.3, color: '#141414', accent: '#141414',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxColor: '#C9F45C', boxOpacity: 1, boxRadius: 0.04, boxShape: 'rect', pillOpacity: 0,
+    },
+  },
+  {
+    id: 'crop-label-butter',
+    name: '크로플 · 노랑 라벨',
+    tagline: '버터 노랑 각진 박스에 검정 글씨',
+    emoji: '🟨',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 10.2, subSize: 2.3, color: '#141414', accent: '#141414',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxColor: '#FFE357', boxOpacity: 1, boxRadius: 0.04, boxShape: 'rect', pillOpacity: 0,
+    },
+  },
+  {
+    id: 'crop-label-black',
+    name: '크로플 · 검정 라벨',
+    tagline: '검정 각진 박스에 흰 글씨',
+    emoji: '⬛',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 10.2, subSize: 2.3, color: '#FFFFFF', accent: '#FFFFFF',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxColor: '#111111', boxOpacity: 1, boxRadius: 0.04, boxShape: 'rect', pillOpacity: 0,
+    },
+  },
+  {
+    id: 'crop-label-white',
+    name: '크로플 · 흰 라벨',
+    tagline: '흰 각진 박스에 검정 글씨',
+    emoji: '⬜',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 10.2, subSize: 2.3, color: '#141414', accent: '#141414',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxColor: '#FFFFFF', boxOpacity: 1, boxRadius: 0.04, boxShape: 'rect', pillOpacity: 0,
+    },
+  },
+  {
+    id: 'crop-label-burgundy',
+    name: '크로플 · 버건디 라벨',
+    tagline: '버건디 박스에 연핑크 글씨',
+    emoji: '🟥',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 10.2, subSize: 2.3, color: '#FFC2D4', accent: '#FFC2D4',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxColor: '#8E1B3D', boxOpacity: 1, boxRadius: 0.04, boxShape: 'rect', pillOpacity: 0,
+    },
+  },
+  {
+    id: 'crop-capsule',
+    name: '크로플 · 알약 캡슐',
+    tagline: '모서리를 다 둥글린 캡슐 라벨',
+    emoji: '💊',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 9.4, subSize: 2.3, color: '#141414', accent: '#141414',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxColor: '#FFD1E3', boxOpacity: 1, boxRadius: 0.5, boxShape: 'pill', pillOpacity: 0,
+    },
+  },
+  {
+    id: 'crop-burst-badge',
+    name: '크로플 · 폭발 배지',
+    tagline: '뾰족뾰족 찌릿 배지에 검정 글씨',
+    emoji: '💥',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    // 폭발 배지는 글자가 뾰족이에 걸리지 않게 조금 작게
+    style: {
+      yPercent: 30, fontSize: 7.6, subSize: 2.2, color: '#141414', accent: '#141414',
+      accentLine: 0, strokeWidth: 0, skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxColor: '#C9F45C', boxOpacity: 1, boxRadius: 0.2, boxShape: 'burst', pillOpacity: 0,
+    },
+  },
+  {
+    id: 'crop-asterisk',
+    name: '크로플 · 별표 데코',
+    tagline: '박스 없이 `* 문구 *` 별표 두 개',
+    emoji: '✳️',
+    sampleTitle: '크로플',
+    sampleSub: '',
+    style: {
+      yPercent: 30, fontSize: 9.6, subSize: 2.3, color: '#FFFFFF', accent: '#FFFFFF',
+      accentLine: 0, strokeWidth: 0.06, strokeColor: '#000000', skew: 0,
+      hollow: false, glow: 0,
+      font: 'pretendard', weight: 'extrabold', lineHeight: 1.14,
+      boxOpacity: 0, pillOpacity: 0,
+      decor: {
+        ...DEFAULT_DECOR,
+        tag: {
+          text: '크로플', background: 'none', color: '#FFFFFF',
+          rotate: 0, gap: 0.44, scale: 0.42, font: 'pretendard', radius: 0, shape: 'asterisk',
+        },
+      },
+    },
+  },
 ];
 
 export function applyHookPreset(hook: HookTitle, preset: HookPreset): HookTitle {
@@ -507,6 +653,8 @@ export function applyHookPreset(hook: HookTitle, preset: HookPreset): HookTitle 
   return {
     ...hook,
     ...def.style,
+    // 박스 모양도 프리셋이 정한다 — 앞 프리셋의 폭발·캐슐이 남지 않게
+    boxShape: def.style.boxShape ?? 'rect',
     preset,
     speedLines: { ...(def.style.speedLines ?? hook.speedLines) },
     decor: {
@@ -666,6 +814,127 @@ export const PRESETS: PresetDef[] = [
       color: '#FFFFFF', accent: '#EAF6FF', strokeWidth: 0, strokeColor: '#000000',
       shadow: 0, boxOpacity: 0, glow: 0.9, hollow: false,
       wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'bold',
+    },
+  },
+  // ---------------------------------------------------------------- 크로플 자막 스타일
+  // 2026-12-15 보라님이 보낸 크로플(VLLO) '자막 스타일' 스크린샷(C2DC5F65)을 그대로 옮겼다.
+  // 말풍선 / 투톤 / 네모 박스(줄별) / 폭발 배지 / 별표 데코.
+  {
+    id: 'crop-bubble',
+    name: '크로플 · 말풍선 자막',
+    tagline: '꼬리 달린 흰 캡슐 + 또렷한 검정 글씨',
+    emoji: '💬',
+    style: {
+      color: '#141414', accent: '#E1266B', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxColor: '#FFFFFF', boxOpacity: 0.99, boxRadius: 0.62,
+      boxPadX: 0.66, boxPadY: 0.56, boxTail: 'bottom', boxShape: 'pill',
+      lineBox: 'none', asterisk: false,
+      wobble: 0, highlightScale: 1.05, font: 'pretendard', weight: 'extrabold',
+    },
+  },
+  {
+    id: 'crop-two-tone',
+    name: '크로플 · 투톤 자막',
+    tagline: '첫째 줄 흰색 + 둘째 줄 핑크',
+    emoji: '🩷',
+    style: {
+      color: '#FFFFFF', accent: '#FFE357', strokeWidth: 0.08, strokeColor: '#000000',
+      shadow: 0.14, boxOpacity: 0, boxShape: 'rect', boxTail: 'none',
+      lineColors: ['#FFFFFF', '#FF9BC8'], lineBox: 'none', asterisk: false,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
+    },
+  },
+  {
+    id: 'crop-two-tone-mint',
+    name: '크로플 · 투톤 민트',
+    tagline: '첫째 줄 흰색 + 둘째 줄 민트',
+    emoji: '🩵',
+    style: {
+      color: '#FFFFFF', accent: '#FFE357', strokeWidth: 0.08, strokeColor: '#000000',
+      shadow: 0.14, boxOpacity: 0, boxShape: 'rect', boxTail: 'none',
+      lineColors: ['#FFFFFF', '#8FF2C8'], lineBox: 'none', asterisk: false,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
+    },
+  },
+  {
+    id: 'crop-box-pink',
+    name: '크로플 · 핑크 네모 박스',
+    tagline: '첫 줄만 핑크 각진 박스, 둘째 줄은 글자만',
+    emoji: '🟪',
+    style: {
+      color: '#141414', accent: '#141414', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxColor: '#FF9BC8', boxOpacity: 0.99, boxTail: 'none', boxShape: 'rect',
+      lineColors: ['#141414', '#FFFFFF'], lineBox: 'per-line',
+      lineBoxColors: ['#FF9BC8', 'none'], lineBoxRadius: 0, boxPadX: 0.42, boxPadY: 0.3,
+      asterisk: false,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
+    },
+  },
+  {
+    id: 'crop-box-mint',
+    name: '크로플 · 민트 네모 박스',
+    tagline: '두 줄 모두 민트 각진 박스',
+    emoji: '🟩',
+    style: {
+      color: '#141414', accent: '#141414', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxColor: '#A8F0C6', boxOpacity: 0.99, boxTail: 'none', boxShape: 'rect',
+      lineColors: ['#141414', '#141414'], lineBox: 'per-line',
+      lineBoxColors: ['#A8F0C6', '#A8F0C6'], lineBoxRadius: 0, boxPadX: 0.4, boxPadY: 0.3,
+      asterisk: false,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
+    },
+  },
+  {
+    id: 'crop-box-black',
+    name: '크로플 · 검정 네모 박스',
+    tagline: '두 줄 모두 검정 각진 박스 + 흰 글씨',
+    emoji: '⬛',
+    style: {
+      color: '#FFFFFF', accent: '#FFFFFF', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxColor: '#111111', boxOpacity: 0.97, boxTail: 'none', boxShape: 'rect',
+      lineColors: ['#FFFFFF', '#FFFFFF'], lineBox: 'per-line',
+      lineBoxColors: ['#111111', '#111111'], lineBoxRadius: 0, boxPadX: 0.4, boxPadY: 0.3,
+      asterisk: false,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
+    },
+  },
+  {
+    id: 'crop-box-white',
+    name: '크로플 · 흰 네모 박스',
+    tagline: '두 줄 모두 흰 각진 박스 + 검정 글씨',
+    emoji: '⬜',
+    style: {
+      color: '#141414', accent: '#141414', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxColor: '#FFFFFF', boxOpacity: 0.99, boxTail: 'none', boxShape: 'rect',
+      lineColors: ['#141414', '#141414'], lineBox: 'per-line',
+      lineBoxColors: ['#FFFFFF', '#FFFFFF'], lineBoxRadius: 0, boxPadX: 0.4, boxPadY: 0.3,
+      asterisk: false,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
+    },
+  },
+  {
+    id: 'crop-burst',
+    name: '크로플 · 폭발 배지 자막',
+    tagline: '형광 연두 폭발 배지 안에 검정 글씨',
+    emoji: '💥',
+    style: {
+      color: '#141414', accent: '#141414', strokeWidth: 0, strokeColor: '#000000',
+      shadow: 0, boxColor: '#C9F45C', boxOpacity: 1, boxTail: 'none', boxShape: 'burst',
+      boxPadX: 0.72, boxPadY: 0.62, lineColors: ['#141414', '#141414'],
+      lineBox: 'none', asterisk: false,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
+    },
+  },
+  {
+    id: 'crop-sparkle',
+    name: '크로플 · 별표 데코',
+    tagline: '양열에 ✳ 두 개, 둘째 줄은 노랑',
+    emoji: '✳️',
+    style: {
+      color: '#FFFFFF', accent: '#FFE357', strokeWidth: 0.09, strokeColor: '#000000',
+      shadow: 0.12, boxOpacity: 0, boxTail: 'none', boxShape: 'rect',
+      lineColors: ['#FFFFFF', '#FFE357'], lineBox: 'none', asterisk: true,
+      wobble: 0, highlightScale: 1, font: 'pretendard', weight: 'extrabold',
     },
   },
 ];
@@ -953,6 +1222,21 @@ export const CAPTION_PRESETS: CaptionPreset[] = [
 export function captionPreset(id: CaptionPresetId): CaptionPreset {
   return CAPTION_PRESETS.find((p) => p.id === id) ?? CAPTION_PRESETS[0];
 }
+
+/**
+ * 자막 스타일 칩 순서 — 가장 최근에 옮긴 크로플(VLLO) 스타일을 맨 앞에 두고
+ * 그 뒤에 기존 프리셋을 그대로 둔다(자막 시트의 그리드가 이 순서를 쓴다).
+ */
+export const SUBTITLE_PRESET_ORDER: PresetDef[] = [
+  ...PRESETS.filter((p) => p.id.startsWith('crop-')),
+  ...PRESETS.filter((p) => !p.id.startsWith('crop-')),
+];
+
+/** 후킹 타이틀 칩 순서 — 크로플 라벨 프리셋을 먼저 */
+export const HOOK_PRESET_ORDER: HookPresetDef[] = [
+  ...HOOK_PRESETS.filter((p) => p.id.startsWith('crop-')),
+  ...HOOK_PRESETS.filter((p) => !p.id.startsWith('crop-')),
+];
 
 /** 두 모드가 함께 쓰는 타이틀·자막 프리셋 전체 목록(이름만). */
 export function allTitlePresetNames(): Array<{ id: string; name: string }> {

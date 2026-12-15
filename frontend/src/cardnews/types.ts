@@ -36,19 +36,41 @@ export const DEFAULT_LAYOUT: CardLayoutPreset = 'classic';
  * - `none`: 그리지 않음 (기본값 · 옛 저장본과 호환)
  * - `tilted-hl`: 형광펜 박스를 -4° 기울여 찍은 네온 태그
  * - `pill-white`: 흰색 라운드 캡슐 라벨 (글자는 어둡게)
+ * - `speech-bubble`: 말풍선 태그
+ * - `square-label`: 각진 네모 컬러 라벨 박스 (크로플 IMG_2787)
+ * - `burst-label`: 폭발형 찌릿 배지 (크로플 IMG_2787)
+ * - `asterisk`: `* 문구 *` 별표 데코 (크로플 IMG_2787)
  */
-export type SubTagStyle = 'none' | 'tilted-hl' | 'pill-white' | 'speech-bubble';
-export const SUB_TAG_STYLES: SubTagStyle[] = ['none', 'tilted-hl', 'pill-white', 'speech-bubble'];
+export type SubTagStyle =
+  | 'none'
+  | 'tilted-hl'
+  | 'pill-white'
+  | 'speech-bubble'
+  | 'square-label'
+  | 'burst-label'
+  | 'asterisk';
+export const SUB_TAG_STYLES: SubTagStyle[] = [
+  'none',
+  'tilted-hl',
+  'pill-white',
+  'speech-bubble',
+  'square-label',
+  'burst-label',
+  'asterisk',
+];
 export const SUB_TAG_LABEL: Record<SubTagStyle, string> = {
   none: '없음',
   'tilted-hl': '형광펜 태그',
   'pill-white': '라벨 박스',
   'speech-bubble': '말풍선',
+  'square-label': '각진 네모 라벨',
+  'burst-label': '폭발 라벨',
+  asterisk: '별표 데코',
 };
 
 /* ---------------------------------------------------------------- 말풍선 스티커 */
 
-/** 말풍선 스티커 색 프리셋 */
+/** 말풍선 스티커 색 프리셋 — 기본 9색 + 크로플 유광 그라데이션 7색 + 얇은 테두리 2색 */
 export type BubbleStyle =
   | 'white'
   | 'yellow'
@@ -58,7 +80,16 @@ export type BubbleStyle =
   | 'sky'
   | 'coral'
   | 'blue'
-  | 'kakao';
+  | 'kakao'
+  | 'grad-sky'
+  | 'grad-pink'
+  | 'grad-mint'
+  | 'grad-lavender'
+  | 'grad-lime'
+  | 'grad-silver'
+  | 'grad-charcoal'
+  | 'outline-white'
+  | 'outline-ink';
 export const BUBBLE_STYLES: BubbleStyle[] = [
   'white',
   'yellow',
@@ -69,6 +100,15 @@ export const BUBBLE_STYLES: BubbleStyle[] = [
   'coral',
   'blue',
   'kakao',
+  'grad-sky',
+  'grad-pink',
+  'grad-mint',
+  'grad-lavender',
+  'grad-lime',
+  'grad-silver',
+  'grad-charcoal',
+  'outline-white',
+  'outline-ink',
 ];
 export const BUBBLE_STYLE_LABEL: Record<BubbleStyle, string> = {
   white: '화이트',
@@ -80,6 +120,15 @@ export const BUBBLE_STYLE_LABEL: Record<BubbleStyle, string> = {
   coral: '코랄',
   blue: '아이 블루',
   kakao: '카톡 옐로우',
+  'grad-sky': '하늘 그라데이션',
+  'grad-pink': '핑크 그라데이션',
+  'grad-mint': '민트 그라데이션',
+  'grad-lavender': '라벤더 그라데이션',
+  'grad-lime': '라임 그라데이션',
+  'grad-silver': '실버 화이트',
+  'grad-charcoal': '차콜 그라데이션',
+  'outline-white': '테두리 화이트',
+  'outline-ink': '테두리 차콜',
 };
 
 /**

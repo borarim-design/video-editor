@@ -9,15 +9,61 @@ import {
   DEFAULT_DECOR,
   DEFAULT_HOOK,
   DEFAULT_STYLE,
-  HOOK_PRESETS,
-  PRESETS,
+  HOOK_PRESET_ORDER,
+  SUBTITLE_PRESET_ORDER,
   type HookPresetDef,
+  type PresetDef,
 } from '../../design-kit/presets';
 import { colorChipPatch, hookTextPatch, preloadPresetFonts, subtitleTextPatch } from '../../lib/hook-presets';
 import { uid } from '../../lib/format';
 import { ActionButton, Chips, ColorRow, Label, RangeRow, SheetShell } from './common';
 
-const STYLE_PRESETS = PRESETS.map((preset) => ({ id: preset.id, label: preset.name }));
+/**
+ * 자막 스타일 칩 안의 미리보기 — 프리셋이 입히는 색·박스를 두 줄 샘플로 보여 준다.
+ * 다크 모드 패널에서도 박스 색이 보이도록 바탕은 중간 회색을 깐다.
+ */
+function StylePreview({ def }: { def: PresetDef }) {
+  const s = def.style;
+  const perLine = s.lineBox === 'per-line';
+  const lineBoxColors = s.lineBoxColors?.length ? s.lineBoxColors : [s.boxColor ?? '#FFFFFF', s.boxColor ?? '#FFFFFF'];
+  const hasBlock = !perLine && (s.boxOpacity ?? 0) > 0.05;
+  const shape = s.boxShape ?? 'rect';
+  const blockRadius = shape === 'pill' ? 999 : shape === 'burst' ? 7 : Math.max(1, Math.round((s.boxRadius ?? 0.35) * 12));
+  const lineColor = (i: number) => (s.lineColors?.length ? s.lineColors[i % s.lineColors.length] : s.color ?? '#FFFFFF') ?? '#FFFFFF';
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-[36px] w-full items-center justify-center overflow-hidden rounded bg-[#4A4B51]"
+    >
+      {s.asterisk ? <span className="mr-0.5 text-[8px]" style={{ color: lineColor(0) }}>✳</span> : null}
+      <span
+        className="flex flex-col items-center"
+        style={{
+          background: hasBlock ? (s.boxColor ?? '#FFFFFF') : undefined,
+          borderRadius: hasBlock ? blockRadius : undefined,
+          padding: hasBlock ? '1px 4px' : undefined,
+        }}
+      >
+        {['안녕하세요', '크로플입니다'].map((sample, i) => (
+          <span
+            key={sample}
+            className="whitespace-nowrap text-[8px] font-extrabold leading-[1.25]"
+            style={{
+              color: lineColor(i),
+              background: perLine ? lineBoxColors[i % lineBoxColors.length] : undefined,
+              borderRadius: perLine ? Math.round((s.lineBoxRadius ?? 0) * 8) : undefined,
+              padding: perLine ? '0 2px' : undefined,
+              WebkitTextStroke: (s.strokeWidth ?? 0) > 0.05 && !(s.boxOpacity ?? 0) ? '0.4px #000' : undefined,
+            }}
+          >
+            {sample}
+          </span>
+        ))}
+      </span>
+      {s.asterisk ? <span className="ml-0.5 text-[8px]" style={{ color: lineColor(0) }}>✳</span> : null}
+    </span>
+  );
+}
 
 function newText(options: { hook: boolean; start: number; text: string }): TextDoc {
   const base = options.hook ? DEFAULT_HOOK : DEFAULT_STYLE;
@@ -147,7 +193,7 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
         <div>
           <Label>캡컷 레시피 타이틀</Label>
           <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5 scroll-thin">
-            {HOOK_PRESETS.map((def) => (
+            {HOOK_PRESET_ORDER.map((def) => (
               <button
                 key={def.id}
                 type="button"
@@ -181,17 +227,29 @@ export function TextSheet({ onClose, hookMode = false }: { onClose: () => void; 
 
           {hookMode ? null : (
             <div>
-              <Label>스타일</Label>
-              <div className="mt-1">
-                <Chips
-                  value={selected.preset}
-                  options={STYLE_PRESETS}
-                  onChange={(v) => {
-                    const def = PRESETS.find((preset) => preset.id === v);
-                    patch(selected.id, def ? subtitleTextPatch(def, selected) : { preset: v });
-                  }}
-                  scroll
-                />
+              <div className="flex items-center justify-between">
+                <Label>스타일</Label>
+                <span className="text-[9px] text-studio-500">{SUBTITLE_PRESET_ORDER.length}종</span>
+              </div>
+              <div className="mt-1 grid grid-cols-3 gap-1" data-testid="text-style-grid">
+                {SUBTITLE_PRESET_ORDER.map((def) => (
+                  <button
+                    key={def.id}
+                    type="button"
+                    data-testid={`text-style-${def.id}`}
+                    title={def.tagline}
+                    aria-pressed={selected.preset === def.id}
+                    onClick={() => patch(selected.id, subtitleTextPatch(def, selected))}
+                    className={`flex flex-col gap-1 rounded-lg border p-1 text-left ${
+                      selected.preset === def.id
+                        ? 'border-neon bg-neon/20'
+                        : 'border-studio-600 bg-studio-800/60'
+                    }`}
+                  >
+                    <StylePreview def={def} />
+                    <span className="truncate text-[9px] font-semibold leading-tight text-studio-200">{def.name}</span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
