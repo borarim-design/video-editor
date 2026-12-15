@@ -23,6 +23,7 @@ import { makeSnapshot, parseSnapshotFile, relinkSnapshot, snapshotToJson } from 
 import { BUILTIN_PRESETS, presetFromReference } from '../src/lib/style-presets';
 import {
   BUBBLE_COLORS,
+  BUBBLE_PALETTE,
   BUBBLE_SHAPES,
   BUBBLE_TAILS,
   bubbleMetrics,
@@ -683,10 +684,16 @@ function sampleText(patch: Partial<TextDoc> = {}): TextDoc {
   };
 }
 
-test('말풍선: 모양 6 · 색 9 · 꼬리 9 조합이 모두 값을 갖고 기본값이 imessage/bottom 이다', () => {
+test('말풍선: 모양 6 · 색 18 · 꼬리 9 조합이 모두 값을 갖고 기본값이 imessage/bottom 이다', () => {
   assert.equal(BUBBLE_SHAPES.length, 6);
-  assert.equal(BUBBLE_COLORS.length, 9);
+  // 2026-12-15 크로플(VLLO) 유광 그라데이션 7색 + 얇은 테두리 2색을 더해 18색
+  assert.equal(BUBBLE_COLORS.length, 18);
   assert.equal(BUBBLE_TAILS.length, 9);
+  for (const id of BUBBLE_COLORS) {
+    const pal = BUBBLE_PALETTE[id];
+    assert.ok(pal && pal.fill && pal.text, `색 ${id} 팔레트가 있어야 한다`);
+    if (pal.grad) assert.equal(pal.grad.length, 2, `색 ${id} 그라데이션은 두 색`);
+  }
   const bubble = newBubble('b1');
   assert.equal(bubble.shape, 'imessage');
   assert.equal(bubble.tail, 'bottom');
