@@ -378,7 +378,8 @@ export function layoutCard(card: Card, doc: Doc, deco: Deco, pageIndex: number, 
 
   let placed = layoutPreset(preset, ctx, pageIndex);
   const tagStyle = st.subTagStyle ?? 'none';
-  if (tagStyle !== 'none' && placed.blocks.length) {
+  // 살구언니 피드백형은 서브 텍스트·라벨 박스를 레이아웃이 직접 그린다 — 기본 서브 태그 칩은 건너뛴다.
+  if (tagStyle !== 'none' && placed.blocks.length && preset !== 'feedback') {
     const text = subTagText(card, doc, pageIndex);
     const probe = makeSubTag(st, text, 0, 0, 'left');
     const gap = Math.round(st.bodySize * 0.42);
@@ -414,6 +415,8 @@ export function layoutCard(card: Card, doc: Doc, deco: Deco, pageIndex: number, 
     if (bubble) bubbles.push(bubble);
   }
   const blocks = placed.blocks;
+  // 레이아웃이 사진 스티커 자리를 직접 맞춰 돌려줄 수 있다(살구언니 피드백형 — 가운데 캡처 프레임)
+  const photoStickers = placed.photos ?? card.photos ?? [];
   const { rects: decoRects, ellipses } = decoShapes(deco, box, st, H);
   const rects: RectShape[] = [...decoRects, ...placed.rects];
 
@@ -481,7 +484,7 @@ export function layoutCard(card: Card, doc: Doc, deco: Deco, pageIndex: number, 
     blocks,
     chips,
     stickers: layoutStickers(card, H),
-    photoStickers: card.photos ?? [],
+    photoStickers,
     progress:
       deco === 'mint' && card.role === 'body'
         ? {

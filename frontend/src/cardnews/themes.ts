@@ -400,6 +400,38 @@ export const THEMES: Theme[] = [
     },
     ['#F7EFF1', '#E6CAD5', '#BBFF9C'],
   ),
+  // ---------------------------------------------------------------- 살구언니 다크 피드백
+  // 2026-12-18 보라님이 보낸 @salguunni 카드뉴스(IMG_2921)를 그대로 테마로 옮겼다.
+  // 딥 차콜 배경 · 핑크 볼드 헤드라인 · 흰/핫핑크 직각 네모 라벨. (동글동글 파스텔 배경 없음)
+  theme(
+    'salguunni',
+    '살구언니 다크 피드백',
+    '딥 차콜 + 핑크 헤드라인 + 네모 라벨',
+    'none',
+    {
+      bgType: 'solid',
+      bgSolid: '#161616',
+      textColor: '#F28BB2',
+      subColor: '#BDBDBD',
+      accent: '#FF6EA8',
+      accentText: '#141414',
+      titleFont: 'Pretendard',
+      titleWeight: 800,
+      bodyFont: 'Pretendard',
+      bodyWeight: 400,
+      titleSize: 68,
+      bodySize: 42,
+      titleLineHeight: 1.32,
+      bodyLineHeight: 1.52,
+      titleLetterSpacing: -2.5,
+      bodyLetterSpacing: -0.4,
+      align: 'center',
+      paddingX: 128,
+      outline: false,
+      shadow: false,
+    },
+    ['#161616', '#F28BB2', '#FF6EA8'],
+  ),
 ];
 
 export function getTheme(id: string): Theme {

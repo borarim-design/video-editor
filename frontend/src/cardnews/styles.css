@@ -834,6 +834,42 @@ input[type='range']::-moz-range-thumb {
 .lp-diagonal i:nth-child(3) { left: 52%; right: 12%; top: 60%; }
 .lp-diagonal i:nth-child(4) { left: 62%; right: 12%; top: 74%; }
 
+/* feedback — 다크 + 핑크 헤드라인 + 흰/핑크 네모 라벨 (살구언니) */
+.lp-feedback { background: #161616; }
+.lp-feedback i:nth-child(1) {
+  left: 22%;
+  right: 22%;
+  top: 12%;
+  height: 5px;
+  border-radius: 1px;
+  background: #f28bb2;
+  box-shadow: 0 8px 0 0 #f28bb2;
+}
+.lp-feedback i:nth-child(2) {
+  left: 10%;
+  top: 40%;
+  width: 44%;
+  height: 9px;
+  border-radius: 0;
+  background: #ffffff;
+}
+.lp-feedback i:nth-child(3) {
+  left: 27%;
+  right: 27%;
+  top: 56%;
+  height: 24%;
+  border-radius: 3px;
+  background: #ffffff;
+}
+.lp-feedback i:nth-child(4) {
+  left: 55%;
+  right: 10%;
+  top: 72%;
+  height: 9px;
+  border-radius: 0;
+  background: #ff6ea8;
+}
+
 /* 캡컷 자막 스타일 프리셋 */
 .preset-grid {
   display: grid;

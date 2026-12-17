@@ -4,6 +4,7 @@ import { SUB_TAG_LABEL, SUB_TAG_STYLES } from '../../types';
 import { FONTS, availableWeights, nearestWeight } from '../../fonts';
 import { CAPTION_PRESETS, captionPatch } from '../../captions';
 import type { CaptionPresetId } from '../../captions';
+import { FEEDBACK_SAMPLE } from '../../layout-presets';
 import { Section, Slider, ColorField, Segmented, Toggle } from '../ui';
 import { LayoutPicker } from '../LayoutPicker';
 
@@ -63,6 +64,7 @@ export function TextPanel({
   ));
 
   const tagStyle: SubTagStyle = st.subTagStyle ?? 'none';
+  const layoutPreset = st.layout ?? 'classic';
 
   return (
     <>
@@ -226,6 +228,32 @@ export function TextPanel({
         title={`${index + 1}번 장 글`}
         action={<span className="hint">{'[ ] = 형광펜'}</span>}
       >
+        {layoutPreset === 'feedback' && (
+          <div className="notice" data-testid="feedback-help">
+            <b>🖤 다크 피드백 캡처형 입력법</b>
+            <div style={{ marginTop: 6, lineHeight: 1.6 }}>
+              · <b>제목</b> = 핑크 헤드라인 (줄바꿈 그대로 2줄)
+              <br />· <code>~ 자동화 + 1:1 피드백</code> → 맨 위 작은 회색 서브 텍스트
+              <br />· <code># 참가자들이 제일 좋아한 건</code> → 흰 네모 박스 라벨
+              <br />· <code>@ 살구언니 1:1 피드백!</code> → 스크린샷 우하단에 겹치는 핑크 네모 박스
+              <br />· 나머지 줄 → 하단 설명 · <code>[대괄호]</code> = 볼드 흰색 강조
+              <br />· 스크린샷은 ‘말풍선·사진’ 탭에서 사진 추가 → 가운데 프레임에 자동으로 맞춰져요
+            </div>
+            <div className="notice-actions">
+              <button
+                type="button"
+                className="btn small primary"
+                data-testid="feedback-fill-sample"
+                onClick={() => {
+                  updateCard({ title: FEEDBACK_SAMPLE.title, body: FEEDBACK_SAMPLE.body });
+                  notify('살구언니 피드백형 예시 문구를 넣었어요 — 숫자·문구만 바꿔 쓰세요');
+                }}
+              >
+                ✨ 예시 문구로 채우기
+              </button>
+            </div>
+          </div>
+        )}
         <div className="field">
           <div className="field-label">
             <span>제목</span>

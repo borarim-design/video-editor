@@ -54,34 +54,58 @@ function tokenize(runs: Run[]): Token[] {
   return out;
 }
 
-function mergePlaced(placed: LaidRun[]): LaidRun[] {
+/**
+ * 같은 줄 안의 런을 합친다.
+ *  · 글자 단위로 쪼갠 긴 단어 조각은 그대로 이어 붙인다.
+ *  · 같은 하이라이트 구간의 띄어쓰기는 공백까지 한 덩어리로 묶는다 — 단어마다 박스가
+ *    따로 생기지 않고 통짜 네모 박스 하나로 감싸지도록.
+ */
+function mergePlaced(placed: LaidRun[], hlSpaceW: number): LaidRun[] {
   const out: LaidRun[] = [];
   for (const p of placed) {
     const last = out[out.length - 1];
-    if (last && last.hl === p.hl && Math.abs(last.x + last.w - p.x) < 0.8) {
-      last.text += p.text;
-      last.w = p.x + p.w - last.x;
-    } else {
-      out.push({ ...p });
+    if (last && last.hl === p.hl) {
+      const gap = p.x - (last.x + last.w);
+      if (gap < 0.9) {
+        last.text += p.text;
+        last.w = p.x + p.w - last.x;
+        continue;
+      }
+      if (last.hl && gap <= hlSpaceW * 1.6 + 1.5) {
+        const n = Math.max(1, Math.round(gap / Math.max(1, hlSpaceW)));
+        last.text += ' '.repeat(n) + p.text;
+        last.w = p.x + p.w - last.x;
+        continue;
+      }
     }
+    out.push({ ...p });
   }
   return out;
 }
 
-function pushLine(lines: LaidLine[], placed: LaidRun[], y: number, lineH: number, maxW: number, align: Align) {
+function pushLine(lines: LaidLine[], placed: LaidRun[], y: number, lineH: number, maxW: number, align: Align, hlSpaceW: number) {
   const rawW = placed.length ? placed[placed.length - 1].x + placed[placed.length - 1].w : 0;
   const offset =
     align === 'center' ? Math.max(0, (maxW - rawW) / 2) : align === 'right' ? Math.max(0, maxW - rawW) : 0;
   const shifted = placed.map((p) => ({ ...p, x: p.x + offset }));
-  lines.push({ runs: mergePlaced(shifted), w: rawW, y, h: lineH, blank: false });
+  lines.push({ runs: mergePlaced(shifted, hlSpaceW), w: rawW, y, h: lineH, blank: false });
 }
 
 export function layoutLines(raw: string, o: BlockOpts): { lines: LaidLine[]; height: number } {
   const font = cssFont(o.family, o.weight, o.size);
+  // `hlStyle: 'bold'` — 강조 구간은 더 굵은 글꼴로 그리므로 폭도 그 글꼴로 잰다.
+  const boldHl = o.hlStyle === 'bold';
+  const hlFont = boldHl ? cssFont(o.family, o.hlWeight ?? Math.min(800, o.weight + 200), o.size) : font;
   const lines: LaidLine[] = [];
   let y = 0;
   const lineH = o.size * o.lineHeight;
-  const spaceW = measureText(' ', font, o.ls);
+  // 글자를 한 자씩 그릴 때(자간 ≠ 0)는 공백도 그 글자의 자간만큼 앞뒤로 벌어진다 —
+  // 통짜로 합친 강조 구간의 폭·박스가 실제 그려지는 글자와 정확히 맞도록 같은 값을 쓴다.
+  const lsPad = Math.abs(o.ls) >= 0.01 ? o.ls * 2 : 0;
+  const spaceAdvance = (f: string) => Math.max(0, measureText(' ', f, o.ls) + lsPad);
+  const spaceW = spaceAdvance(font);
+  const hlSpaceW = boldHl ? spaceAdvance(hlFont) : spaceW;
+  const mergeSpaceW = Math.max(spaceW, hlSpaceW);
 
   for (const srcLine of raw.split('\n')) {
     if (srcLine.trim() === '') {
@@ -97,7 +121,7 @@ export function layoutLines(raw: string, o: BlockOpts): { lines: LaidLine[]; hei
 
     const flush = () => {
       if (placed.length) {
-        pushLine(lines, placed, y, lineH, o.maxW, o.align);
+        pushLine(lines, placed, y, lineH, o.maxW, o.align, mergeSpaceW);
         y += lineH;
         placed = [];
       }
@@ -106,24 +130,25 @@ export function layoutLines(raw: string, o: BlockOpts): { lines: LaidLine[]; hei
     };
 
     for (const tk of tokens) {
-      const tw = measureText(tk.text, font, o.ls);
+      const tkFont = tk.hl && boldHl ? hlFont : font;
+      const tw = measureText(tk.text, tkFont, o.ls);
       if (tk.space) {
         if (placed.length) pendingSpace = true;
         continue;
       }
-      const gap = pendingSpace ? spaceW : 0;
-      if (placed.length && cursor + gap + tw > o.maxW) flush();
-      const startGap = placed.length && pendingSpace ? spaceW : 0;
+      const spaceHere = pendingSpace ? (tk.hl && boldHl ? hlSpaceW : spaceW) : 0;
+      if (placed.length && cursor + spaceHere + tw > o.maxW) flush();
+      const startGap = placed.length && pendingSpace ? spaceHere : 0;
       // 공백까지 더해서 한 줄을 넘기는 경우 공백은 버린다
       if (!placed.length && startGap) cursor += startGap;
       if (tw > o.maxW && !placed.length) {
         // 한 단어가 줄 폭보다 길면 글자 단위로 쪼갠다
         let piece = '';
         for (const ch of tk.text) {
-          const pw = measureText(piece + ch, font, o.ls);
+          const pw = measureText(piece + ch, tkFont, o.ls);
           if (pw > o.maxW && piece) {
-            placed.push({ text: piece, hl: tk.hl, x: cursor, w: measureText(piece, font, o.ls) });
-            cursor += measureText(piece, font, o.ls);
+            placed.push({ text: piece, hl: tk.hl, x: cursor, w: measureText(piece, tkFont, o.ls) });
+            cursor += measureText(piece, tkFont, o.ls);
             flush();
             piece = ch;
           } else {
@@ -131,8 +156,8 @@ export function layoutLines(raw: string, o: BlockOpts): { lines: LaidLine[]; hei
           }
         }
         if (piece) {
-          placed.push({ text: piece, hl: tk.hl, x: cursor, w: measureText(piece, font, o.ls) });
-          cursor += measureText(piece, font, o.ls);
+          placed.push({ text: piece, hl: tk.hl, x: cursor, w: measureText(piece, tkFont, o.ls) });
+          cursor += measureText(piece, tkFont, o.ls);
         }
         pendingSpace = false;
         continue;
@@ -174,6 +199,9 @@ export function makeBlock(
     shadow: o.shadow,
     rotate: o.rotate ?? 0,
     hollow: !!o.hollow,
+    hlStyle: o.hlStyle,
+    hlColor: o.hlColor,
+    hlWeight: o.hlWeight,
   };
 }
 

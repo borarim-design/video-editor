@@ -175,9 +175,9 @@ test.describe('오뜨 캡컷 자막 세트', () => {
     if (await confirm.isVisible().catch(() => false)) await confirm.click();
     await expect(page.getByTestId('card-count')).toContainText('3장');
 
-    // ---------------------------------------------------------------- 테마 12종(기존 6 + 오뜨 6)
+    // ---------------------------------------------------------------- 테마 13종(기존 6 + 오뜨 6 + 살구언니 다크 피드백)
     await page.getByTestId('tab-design').click();
-    await expect(page.getByTestId('theme-grid').locator('button')).toHaveCount(12);
+    await expect(page.getByTestId('theme-grid').locator('button')).toHaveCount(13);
     for (const id of OHTTEU_THEMES) {
       await page.getByTestId(`theme-${id}`).click();
       await expect(page.getByTestId('card-preview-canvas')).toHaveAttribute('data-ready', 'true');

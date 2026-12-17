@@ -20,6 +20,7 @@ export const LAYOUT_PRESET_LABEL: Record<CardLayoutPreset, string> = {
   'top-hero': '상단 히어로형',
   diagonal: '대각선 자막형',
   mint: '민트 넘버링 박스형',
+  feedback: '다크 피드백 캡처형',
 };
 
 export interface LaidRun {
@@ -57,6 +58,15 @@ export interface TextBlock {
   rotate?: number;
   /** 참이면 채우지 않고 외곽선만(대괄호 강조 글자는 예외). 없으면 false. */
   hollow?: boolean;
+  /**
+   * 하이라이트(`[강조]`) 그리기 방식 — 없으면 `box`(통짜 네모 박스).
+   * `bold` 는 박스 없이 강조 구간만 굵은 글씨로 그린다(살구언니 피드백형 하단 설명).
+   */
+  hlStyle?: 'box' | 'bold';
+  /** `hlStyle: 'bold'` 일 때 강조 글자색 — 없으면 테마의 accentText. */
+  hlColor?: string;
+  /** `hlStyle: 'bold'` 일 때 강조 글자 굵기 — 없으면 블록 굵기. */
+  hlWeight?: number;
 }
 
 export interface RectGradient {
@@ -205,6 +215,12 @@ export interface BlockOpts {
   shadow: { color: string; blur: number; offsetX?: number; offsetY?: number } | null;
   rotate?: number;
   hollow?: boolean;
+  /** 하이라이트 그리기 방식 — 없으면 `box`(통짜 네모 박스), `bold` 는 굵은 글씨 강조. */
+  hlStyle?: 'box' | 'bold';
+  /** `hlStyle: 'bold'` 일 때 강조 글자색 */
+  hlColor?: string;
+  /** `hlStyle: 'bold'` 일 때 강조 글자 굵기 */
+  hlWeight?: number;
   /**
    * 글자 크기 자동 맞춤 — 참이면 넘쳐도 줄이지 않고 사용자가 고른 크기를 그대로 쓴다.
    * (`CardStyle.fit === 'fixed'`)
@@ -229,4 +245,6 @@ export interface Placed {
   rects: RectShape[];
   bubbles?: BubbleShape[];
   chips: Chip[];
+  /** 사진 스티커를 레이아웃이 직접 자리에 맞춰 돌려줄 때(살구언니 피드백형) — 없으면 카드 값 그대로. */
+  photos?: CardPhoto[];
 }

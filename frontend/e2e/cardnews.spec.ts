@@ -7,7 +7,7 @@ const PHOTO = path.join(HERE, 'fixtures', 'photo.jpg');
 
 /**
  * 카드뉴스 모드 회귀 — 통합 앱 안에서 기존 기능이 그대로 도는지 확인한다.
- * 자동 생성 · 테마 12종 · 레이아웃 9종 · 말풍선 스티커 · 배경(사진) ·
+ * 자동 생성 · 테마 13종 · 레이아웃 10종 · 말풍선 스티커 · 배경(사진) ·
  * PNG 저장 · 클립보드 이미지 복사 · 위젯 · 사진 스티커(PiP).
  */
 
@@ -38,11 +38,11 @@ test('카드뉴스 모드 — 생성·테마·레이아웃·스티커·내보내
   if (await confirm.isVisible().catch(() => false)) await confirm.click();
   await expect(page.getByTestId('card-count')).toContainText('5장');
 
-  // 2) 테마 12종(기존 6 + 오뜨 6) 모두 그려진다
+  // 2) 테마 13종(기존 6 + 오뜨 6 + 살구언니 다크 피드백) 모두 그려진다
   await page.getByTestId('tab-design').click();
   const themes = page.getByTestId('theme-grid').locator('button');
-  await expect(themes).toHaveCount(12);
-  for (const id of ['taptap', 'charcoal', 'editorial', 'retro', 'handwriting', 'mint', 'ohtteu-y2k', 'ohtteu-cafe', 'ohtteu-tokyo', 'ohtteu-kitsch', 'ohtteu-neon-pink', 'ohtteu-ballet']) {
+  await expect(themes).toHaveCount(13);
+  for (const id of ['taptap', 'charcoal', 'editorial', 'retro', 'handwriting', 'mint', 'ohtteu-y2k', 'ohtteu-cafe', 'ohtteu-tokyo', 'ohtteu-kitsch', 'ohtteu-neon-pink', 'ohtteu-ballet', 'salguunni']) {
     const button = page.locator(`[data-testid="theme-${id}"]`);
     if (await button.count()) {
       await button.click();
@@ -50,11 +50,11 @@ test('카드뉴스 모드 — 생성·테마·레이아웃·스티커·내보내
     }
   }
 
-  // 3) 레이아웃 9종
+  // 3) 레이아웃 10종
   await page.getByTestId('tab-text').click();
   const layouts = page.locator('[data-layout]');
-  await expect(layouts).toHaveCount(9);
-  for (const id of ['classic', 'magazine', 'badge-list', 'quote', 'split', 'big-cover', 'top-hero', 'diagonal', 'mint']) {
+  await expect(layouts).toHaveCount(10);
+  for (const id of ['classic', 'magazine', 'badge-list', 'quote', 'split', 'big-cover', 'top-hero', 'diagonal', 'mint', 'feedback']) {
     await page.locator(`[data-testid="layout-${id}"]`).click();
     await expect(page.getByTestId('card-preview-canvas')).toHaveAttribute('data-ready', 'true');
   }

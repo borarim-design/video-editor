@@ -1,8 +1,9 @@
-import type { Card, CardLayoutPreset } from './types';
+import type { Card, CardLayoutPreset, CardPhoto } from './types';
 import { cssFont } from './fonts';
 import { isLight, withAlpha } from './colors';
 import { charCount } from './format';
 import { CANVAS_W, type Box, type Chip, type Ctx, type Placed, type RectShape, type TextBlock } from './layout-types';
+import { getStickerImage } from '../design-kit/stickers';
 import {
   BODY_TITLE_RATIO,
   bodyOpts,
@@ -639,6 +640,292 @@ function layoutMint(c: Ctx, index: number): Placed {
   return { blocks, rects, chips };
 }
 
+/* --- 10. feedback: 살구언니 다크 피드백 캡처 (@salguunni) ------------------ */
+
+/**
+ * 살구언니(@salguunni) 다크 피드백 카드 — 2026-12-18 레퍼런스(IMG_2921)를 레이아웃으로 옮겼다.
+ *
+ * 본문(card.body) 줄 앞머리 표시로 역할을 정한다.
+ *   `~ 자동화 + 1:1 피드백`      → 맨 위 작은 회색 서브 텍스트 (비면 ‘태그 문구’)
+ *   `# 참가자들이 제일 좋아한 건` → 좌측 정렬 흰 네모 박스 + 검정 볼드 글씨
+ *   `@ 살구언니 1:1 피드백!`      → 스크린샷 우하단에 겹치는 핫핑크 네모 박스
+ *   나머지 줄                    → 하단 설명 (`[대괄호]` = 박스 없이 굵은 흰색 강조)
+ *
+ * 사진 스티커(말풍선·사진 탭의 사진)가 있으면 첫 번째 사진을 가운데 프레임에
+ * 비율을 유지한 채 자동으로 맞춰 넣고, 없으면 깔끔한 흰 플레이스홀더 프레임을 그린다.
+ */
+export const FEEDBACK_SAMPLE = {
+  title: '일주일에 두 번,\n내 글만 직접 봐드려요',
+  body: '~ 자동화 + 1:1 피드백\n# 참가자들이 제일 좋아한 건\n@ 살구언니 1:1 피드백!\n[키워드 숫자부터 제목·본문·사진까지] 고칠 곳을 짚고\n고친 예시까지 드려서 다음 글에 바로 적용해요.',
+};
+
+const FB_KICKER = /^\s*~\s*/;
+const FB_TOP_LABEL = /^\s*#\s*/;
+const FB_PINK_LABEL = /^\s*@\s*/;
+
+function layoutFeedback(c: Ctx): Placed {
+  const { card, st, frame, H } = c;
+  const W = CANVAS_W;
+  const blocks: TextBlock[] = [];
+  const rects: RectShape[] = [];
+  const chips: Chip[] = [];
+
+  // 비율별 배율 — 기준은 4:5(1080×1350)
+  const S = Math.min(1.12, Math.max(0.85, H / 1350));
+  const D = (n: number) => Math.round(n * S);
+
+  // ── 본문 줄 해석
+  const rawLines = (card.body ?? '')
+    .split('\n')
+    .map((l) => l.replace(/\r$/, '').trim())
+    .filter(Boolean);
+  let kicker = '';
+  let topLabel = '';
+  let pinkLabel = '';
+  const descLines: string[] = [];
+  for (const line of rawLines) {
+    if (!kicker && FB_KICKER.test(line)) {
+      kicker = line.replace(FB_KICKER, '').trim();
+      continue;
+    }
+    if (!topLabel && FB_TOP_LABEL.test(line)) {
+      topLabel = line.replace(FB_TOP_LABEL, '').trim();
+      continue;
+    }
+    if (!pinkLabel && FB_PINK_LABEL.test(line)) {
+      pinkLabel = line.replace(FB_PINK_LABEL, '').trim();
+      continue;
+    }
+    descLines.push(line);
+  }
+  if (!kicker) kicker = (st.subTagText ?? '').trim();
+  const desc = descLines.join('\n');
+
+  const ink = '#141414';
+  const white = '#FFFFFF';
+  const contentW = frame.w;
+  const cx = W / 2;
+  const fixed = isFixedFit(st);
+
+  const kickerSize = D(Math.round(st.bodySize * 0.84));
+  const labelSize = D(Math.round(st.bodySize * 0.9));
+  const descSize = D(Math.round(st.bodySize * 0.86));
+  const titleSize = D(Math.max(32, st.titleSize));
+
+  const kickerBlock = kicker
+    ? fitText(
+        kicker,
+        kickerSize,
+        {
+          family: st.bodyFont,
+          weight: 700,
+          ls: st.bodyLetterSpacing,
+          lineHeight: 1.2,
+          color: st.subColor,
+          align: 'center',
+          hlOn: false,
+          stroke: null,
+          shadow: null,
+          rotate: 0,
+          hollow: false,
+          fixed,
+        },
+        contentW,
+        kickerSize * 2.6,
+        2,
+      )
+    : null;
+
+  const titleBlock = card.title.trim()
+    ? fitText(
+        card.title.trim(),
+        titleSize,
+        titleOpts(c, { align: 'center', color: st.textColor, stroke: null, shadow: null, rotate: 0, hollow: false }),
+        contentW,
+        Math.round(titleSize * st.titleLineHeight * 3.05),
+        3,
+      )
+    : null;
+
+  const descBlock = desc
+    ? fitText(
+        desc,
+        descSize,
+        {
+          family: st.bodyFont,
+          weight: st.bodyWeight,
+          ls: st.bodyLetterSpacing,
+          lineHeight: st.bodyLineHeight,
+          color: st.subColor,
+          align: 'center',
+          hlOn: c.hlOn,
+          stroke: null,
+          shadow: null,
+          rotate: 0,
+          hollow: false,
+          hlStyle: 'bold',
+          hlColor: '#FFFFFF',
+          hlWeight: 800,
+          fixed,
+        },
+        contentW,
+        Math.round(descSize * st.bodyLineHeight * 6),
+        6,
+      )
+    : null;
+
+  // ── 네모 라벨 박스 (각진 직사각형 · 좌우/상하 여백 균일)
+  const labelPadX = D(Math.round(labelSize * 0.86));
+  const labelPadY = D(Math.round(labelSize * 0.72));
+  const labelH = Math.round(labelSize + labelPadY * 2);
+  const labelFont = cssFont(st.bodyFont, 800, labelSize);
+  const topBoxW = topLabel ? Math.min(contentW, Math.round(measureText(topLabel, labelFont, 0) + labelPadX * 2)) : 0;
+  const pinkBoxW = pinkLabel ? Math.min(contentW, Math.round(measureText(pinkLabel, labelFont, 0) + labelPadX * 2)) : 0;
+
+  // ── 가운데 스크린샷 프레임
+  const shotW = D(Math.round(Math.min(contentW * 0.68, 620)));
+  const shotH = Math.round(shotW * 0.73);
+  const shotR = Math.round(shotW * 0.046);
+  const shotX = Math.round(cx - shotW / 2);
+
+  const gapKicker = D(24);
+  const gapTitleLabel = D(60);
+  const gapLabelShot = D(30);
+  const gapShotDesc = D(44);
+  const pinkOverlap = D(24);
+
+  // ── 전체 높이를 재서 위에서부터 차례로 쌓는다
+  let total = 0;
+  if (kickerBlock) total += kickerBlock.height + gapKicker;
+  if (titleBlock) total += titleBlock.height + (topLabel ? gapTitleLabel : gapLabelShot);
+  if (topLabel) total += labelH + gapLabelShot;
+  total += shotH;
+  if (pinkLabel) total += labelH - pinkOverlap;
+  if (descBlock) total += gapShotDesc + descBlock.height;
+
+  let y = Math.max(Math.round(H * 0.042), Math.round((H - total) * 0.3));
+
+  if (kickerBlock) {
+    kickerBlock.x = frame.x;
+    kickerBlock.top = y;
+    blocks.push(kickerBlock);
+    y += kickerBlock.height + gapKicker;
+  }
+  if (titleBlock) {
+    titleBlock.x = frame.x;
+    titleBlock.top = y;
+    blocks.push(titleBlock);
+    y += titleBlock.height + (topLabel ? gapTitleLabel : gapLabelShot);
+  }
+  if (topLabel) {
+    rects.push({ x: frame.x, y, w: topBoxW, h: labelH, r: 0, fill: white });
+    chips.push({
+      text: topLabel,
+      x: frame.x + labelPadX,
+      y: Math.round(y + labelH / 2 - labelSize * 0.46),
+      size: labelSize,
+      weight: 800,
+      family: st.bodyFont,
+      color: ink,
+      align: 'left',
+    });
+    y += labelH + gapLabelShot;
+  }
+
+  const shotTop = y;
+  const shotBottom = shotTop + shotH;
+
+  // 사진 스티커(첫 번째)를 가운데 프레임에 비율 유지(contain)로 맞춘다
+  const photos = card.photos ?? [];
+  let photoOut: CardPhoto[] | undefined;
+  if (photos.length) {
+    const first = photos[0];
+    const img = getStickerImage(first.src);
+    const ratio = img && img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : shotH / shotW;
+    let pw = shotW;
+    let ph = pw * ratio;
+    if (ph > shotH) {
+      ph = shotH;
+      pw = ph / Math.max(0.01, ratio);
+    }
+    const centerY = shotTop + shotH / 2;
+    photoOut = photos.map((p, i) =>
+      i === 0
+        ? {
+            ...p,
+            x: 50,
+            y: Math.round((centerY / H) * 1000) / 10,
+            width: Math.round((pw / W) * 1000) / 1000,
+            rotation: 0,
+            frame: 'rounded' as const,
+          }
+        : p,
+    );
+  } else {
+    // 이미지가 없을 때 — 깔끔한 흰 카드 플레이스홀더
+    rects.push({ x: shotX, y: shotTop, w: shotW, h: shotH, r: shotR, fill: white });
+    const inset = D(22);
+    rects.push({
+      x: shotX + inset,
+      y: shotTop + inset,
+      w: shotW - inset * 2,
+      h: shotH - inset * 2,
+      r: Math.max(4, shotR - Math.round(inset * 0.6)),
+      fill: '#F1F1F2',
+    });
+    const phSize = D(26);
+    chips.push({
+      text: '여기에 스크린샷을 넣어요',
+      x: cx,
+      y: Math.round(shotTop + shotH / 2 - phSize * 1.0),
+      size: phSize,
+      weight: 700,
+      family: st.bodyFont,
+      color: '#9B9BA1',
+      align: 'center',
+    });
+    chips.push({
+      text: '‘말풍선·사진’ 탭에서 사진 추가 → 자동으로 맞춰져요',
+      x: cx,
+      y: Math.round(shotTop + shotH / 2 + phSize * 0.25),
+      size: D(19),
+      weight: 700,
+      family: st.bodyFont,
+      color: '#B4B4BA',
+      align: 'center',
+    });
+  }
+
+  if (pinkLabel) {
+    const pinkTop = shotBottom - pinkOverlap;
+    const pinkX = frame.x + frame.w - pinkBoxW;
+    rects.push({ x: pinkX, y: pinkTop, w: pinkBoxW, h: labelH, r: 0, fill: st.accent });
+    chips.push({
+      text: pinkLabel,
+      x: pinkX + pinkBoxW / 2,
+      y: Math.round(pinkTop + labelH / 2 - labelSize * 0.46),
+      size: labelSize,
+      weight: 800,
+      family: st.bodyFont,
+      color: st.accentText,
+      align: 'center',
+    });
+    y = pinkTop + labelH;
+  } else {
+    y = shotBottom;
+  }
+
+  if (descBlock) {
+    y += gapShotDesc;
+    descBlock.x = frame.x;
+    descBlock.top = y;
+    blocks.push(descBlock);
+    y += descBlock.height;
+  }
+
+  return { blocks, rects, chips, photos: photoOut };
+}
+
 export function layoutPreset(
   preset: CardLayoutPreset,
   c: Ctx,
@@ -661,6 +948,8 @@ export function layoutPreset(
       return layoutDiagonal(c);
     case 'mint':
       return layoutMint(c, index);
+    case 'feedback':
+      return layoutFeedback(c);
     default:
       return { blocks: placeBlocks(c.card, c.st, c.frame, c.hlOn), rects: [], chips: [] };
   }

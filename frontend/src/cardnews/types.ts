@@ -17,7 +17,9 @@ export type CardLayoutPreset =
   | 'top-hero'
   | 'diagonal'
   /** 크리에이터 민트 박스 — 표지 민트 빅타이틀 / 본문 번호 헤더 + 진행 바 */
-  | 'mint';
+  | 'mint'
+  /** 살구언니(@salguunni) 다크 피드백 캡처 — 핑크 헤드라인 + 흰/핑크 네모 라벨 + 가운데 스크린샷 */
+  | 'feedback';
 export const CARD_LAYOUTS: CardLayoutPreset[] = [
   'classic',
   'magazine',
@@ -28,6 +30,7 @@ export const CARD_LAYOUTS: CardLayoutPreset[] = [
   'top-hero',
   'diagonal',
   'mint',
+  'feedback',
 ];
 export const DEFAULT_LAYOUT: CardLayoutPreset = 'classic';
 

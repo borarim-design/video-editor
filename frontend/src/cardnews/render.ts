@@ -157,8 +157,16 @@ function drawBackground(ctx: Ctx, lay: CardLayout) {
 
 function drawBlock(ctx: Ctx, block: TextBlock, accent: string, accentText: string) {
   const font = cssFont(block.family, block.weight, block.size);
+  // `hlStyle: 'bold'` — 강조 구간을 박스 없이 더 굵은 글씨로 그린다(살구언니 피드백형).
+  const boldHl = block.hlStyle === 'bold';
+  const hlFont = boldHl ? cssFont(block.family, block.hlWeight ?? Math.min(800, block.weight + 200), block.size) : font;
   const baselineOffset = block.size * 0.79;
-  const padX = block.size * 0.14;
+  // 통짜 네모 박스 — 글자 상자(어센더·디센더) 위아래에 같은 여백을 두고 각지게 채운다.
+  const hlPadX = block.size * 0.2;
+  const hlPadY = block.size * 0.12;
+  const hlAscent = block.size * 0.86;
+  const hlDescent = block.size * 0.14;
+  const hlBoxH = hlAscent + hlDescent + hlPadY * 2;
 
   ctx.save();
   // 블록 전체 기울기(캡컷 레시피 03·04) — 덩어리 중심을 축으로 돌린다
@@ -174,16 +182,17 @@ function drawBlock(ctx: Ctx, block: TextBlock, accent: string, accentText: strin
     if (line.blank) continue;
     const baseline = block.top + line.y + (line.h - block.size) / 2 + baselineOffset;
     for (const run of line.runs) {
-      if (run.hl) {
+      if (run.hl && !boldHl) {
         ctx.save();
         ctx.fillStyle = accent;
-        const rTop = baseline - block.size * 0.82;
-        roundRectPath(ctx, block.x + run.x - padX, rTop, run.w + padX * 2, block.size * 1.04, block.size * 0.16);
-        ctx.fill();
+        const rTop = baseline - hlAscent - hlPadY;
+        // 연속된 [강조] 구간 전체를 하나의 직사각형으로 — 단어·글자마다 쪼개지 않는다
+        ctx.fillRect(block.x + run.x - hlPadX, rTop, run.w + hlPadX * 2, hlBoxH);
         ctx.restore();
       }
+      const runFont = run.hl ? hlFont : font;
       ctx.save();
-      ctx.font = font;
+      ctx.font = runFont;
       ctx.textBaseline = 'alphabetic';
       ctx.textAlign = 'left';
       if (block.shadow) {
@@ -192,11 +201,11 @@ function drawBlock(ctx: Ctx, block: TextBlock, accent: string, accentText: strin
         ctx.shadowOffsetX = block.shadow.offsetX ?? 0;
         ctx.shadowOffsetY = block.shadow.offsetY ?? block.size * 0.05;
       }
-      const color = run.hl ? accentText : block.color;
-      // 형광펜으로 칠한 구간은 바탕이 이미 있으니 외곽선을 그리지 않는다(글자가 묻히는 걸 막음)
-      const strokeOn = block.stroke && !run.hl;
+      const color = run.hl ? (boldHl ? block.hlColor ?? accentText : accentText) : block.color;
+      // 박스로 칠한 구간은 바탕이 이미 있으니 외곽선을 그리지 않는다(글자가 묻히는 걸 막음)
+      const strokeOn = block.stroke && !(run.hl && !boldHl);
       // 속이 빈 글자: 외곽선만 그리고 채우기는 건너뛴다(외곽선이 없으면 그냥 채운다)
-      const fillOn = !block.hollow || !block.stroke || run.hl;
+      const fillOn = !block.hollow || !block.stroke || (run.hl && !boldHl);
       if (strokeOn) {
         ctx.strokeStyle = block.stroke!.color;
         ctx.lineWidth = block.stroke!.width;
@@ -217,7 +226,7 @@ function drawBlock(ctx: Ctx, block: TextBlock, accent: string, accentText: strin
             ctx.fillStyle = color;
             ctx.fillText(ch, x, baseline);
           }
-          x += measureText(ch, font, 0) + block.ls;
+          x += measureText(ch, runFont, 0) + block.ls;
         }
       }
       ctx.restore();
