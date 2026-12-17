@@ -34,7 +34,7 @@ import {
 import { DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from '../src/design-kit/presets';
 import { CAPTION_PRESETS, captionPreset } from '../src/design-kit/presets';
 import { LABEL_PALETTES, labelPalette } from '../src/design-kit/labels';
-import { SUB_TAG_STYLES } from '../src/cardnews/types';
+import { CARD_LAYOUTS, SUB_TAG_STYLES } from '../src/cardnews/types';
 import { THEMES, getTheme } from '../src/cardnews/themes';
 import { captionPatch } from '../src/cardnews/captions';
 import { hookTextPatch, subtitleTextPatch } from '../src/lib/hook-presets';
@@ -935,15 +935,21 @@ test('오뜨: 타이틀 패치가 줄별 색·외곽선·이모지·버건디 �
   assert.equal(kitsch.hookStyle?.decor?.labelBoxColor, '#D2386C');
 });
 
-test('오뜨 카드뉴스: 테마 12 · 자막 스타일 15 · 라벨 팔레트 14 · 서브 태그 10', () => {
-  assert.equal(THEMES.length, 12);
-  for (const id of ['ohtteu-y2k', 'ohtteu-cafe', 'ohtteu-tokyo', 'ohtteu-kitsch', 'ohtteu-neon-pink', 'ohtteu-ballet']) {
+test('오뜨 카드뉴스: 테마 13 · 자막 스타일 15 · 라벨 팔레트 14 · 서브 태그 10', () => {
+  assert.equal(THEMES.length, 13);
+  for (const id of ['ohtteu-y2k', 'ohtteu-cafe', 'ohtteu-tokyo', 'ohtteu-kitsch', 'ohtteu-neon-pink', 'ohtteu-ballet', 'salguunni']) {
     const t = getTheme(id);
     assert.equal(t.id, id, `테마 ${id}`);
     // 보라님이 싫어하는 동글동글 파스텔 blob 배경은 쓰지 않는다
     assert.notEqual(t.deco, 'blob', `${id} 는 blob 배경 금지`);
     assert.ok(t.swatch.length === 3);
   }
+  // 살구언니(@salguunni) 다크 피드백 — 딥 차콜 배경 · 핑크 헤드라인 · 핫핑크 라벨
+  const salguunni = getTheme('salguunni');
+  assert.equal(salguunni.style.bgType, 'solid');
+  assert.equal(salguunni.style.bgSolid, '#161616');
+  assert.equal(salguunni.style.accent, '#FF6EA8');
+  assert.ok(CARD_LAYOUTS.includes('feedback'), '다크 피드백 캡처형 레이아웃이 있다');
   assert.equal(CAPTION_PRESETS.length, 15);
   for (const id of ['ohtteu-y2k', 'ohtteu-dot', 'ohtteu-tokyo', 'ohtteu-burgundy', 'ohtteu-neon-pink', 'ohtteu-ballet'] as const) {
     assert.equal(captionPreset(id).id, id);
