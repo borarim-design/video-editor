@@ -14,7 +14,8 @@
     "check:engine": "vite build --ssr scripts/engine.ts --outDir .engine --emptyOutDir && node .engine/engine.js",
     "test": "npm run typecheck && npm run check:engine && npm run smoke && npm run build && npm run check:static",
     "e2e": "npm run build && playwright test",
-    "e2e:samples": "python3 e2e/make_samples.py"
+    "e2e:samples": "python3 e2e/make_samples.py",
+    "build:cardnews": "vite build --config vite.cardnews.config.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
