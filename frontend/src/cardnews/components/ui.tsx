@@ -118,14 +118,21 @@ export function Toggle({
   checked,
   onChange,
   hint,
+  testId,
 }: {
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
   hint?: string;
+  testId?: string;
 }) {
   return (
-    <button type="button" className={`switch ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)}>
+    <button
+      type="button"
+      className={`switch ${checked ? 'on' : ''}`}
+      data-testid={testId}
+      onClick={() => onChange(!checked)}
+    >
       <span style={{ textAlign: 'left' }}>
         {label}
         {hint && <span className="hint" style={{ display: 'block' }}>{hint}</span>}
@@ -139,18 +146,25 @@ export function ColorField({
   label,
   value,
   onChange,
+  testId,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  testId?: string;
 }) {
   return (
     <div className="field">
       <div className="field-label">
         <span>{label}</span>
       </div>
-      <label className="color-field">
-        <input type="color" value={value.length === 7 ? value : '#ffffff'} onChange={(e) => onChange(e.target.value)} />
+      <label className="color-field" data-testid={testId ? `${testId}-wrap` : undefined}>
+        <input
+          type="color"
+          data-testid={testId}
+          value={value.length === 7 ? value : '#ffffff'}
+          onChange={(e) => onChange(e.target.value)}
+        />
         <span>{value}</span>
       </label>
     </div>

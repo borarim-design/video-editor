@@ -4,8 +4,10 @@ import { ensureFontsLoaded } from '../design-kit/fonts';
 import type { Card, CardLayoutPreset, CardStyle, Doc } from './types';
 import { applyThemeDetailed, blankCardLike, defaultDoc, duplicateCard, loadDoc, moveCard, saveDoc } from './doc';
 import { getTheme, styleFromTheme } from './themes';
+import { RATIO_H } from './layout';
+import { themeShapes } from './shapes';
 import { applyRecommendedLayouts, generateCards, recommendLayout } from './autogen';
-import { LAYOUT_PRESET_LABEL, RATIO_H } from './layout';
+import { LAYOUT_PRESET_LABEL } from './layout';
 import {
   ClipboardCopyError,
   clipboardSupported,
@@ -47,6 +49,8 @@ export default function App() {
   const [busy, setBusy] = useState<string | null>(null);
   const [overflow, setOverflow] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  /** 캔버스/목록에서 선택한 도형·테두리 요소 id */
+  const [selectedShapeId, setSelectedShapeId] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const storageWarned = useRef(false);
 
@@ -110,6 +114,60 @@ export default function App() {
     [card.id],
   );
 
+  // 장을 바꾸면 선택 표시를 지운다
+  useEffect(() => {
+    setSelectedShapeId(null);
+  }, [card.id]);
+
+  /** 캔버스에서 도형을 끌어 옮길 때 — %(왼쪽 위) 좌표로 받는다 */
+  const onShapeMove = useCallback(
+    (id: string, x: number, y: number) => {
+      setDoc((d) => {
+        const i = d.cards.findIndex((c) => c.id === card.id);
+        if (i < 0) return d;
+        const c = d.cards[i];
+        const list = c.shapes ?? themeShapes(getTheme(d.themeId).deco, c.style, RATIO_H[d.ratio]);
+        const nx = Math.round(x * 10) / 10;
+        const ny = Math.round(y * 10) / 10;
+        const cards = d.cards.slice();
+        cards[i] = { ...c, shapes: list.map((s) => (s.id === id ? { ...s, x: nx, y: ny } : s)), shapesTouched: true };
+        return { ...d, cards };
+      });
+    },
+    [card.id],
+  );
+
+  /** 선택한 도형 요소를 뺀다 — 글자 서식·다른 도형은 그대로 */
+  const deleteSelectedShape = useCallback(() => {
+    if (!selectedShapeId) return;
+    setDoc((d) => {
+      const i = d.cards.findIndex((c) => c.id === card.id);
+      if (i < 0) return d;
+      const c = d.cards[i];
+      const list = c.shapes ?? themeShapes(getTheme(d.themeId).deco, c.style, RATIO_H[d.ratio]);
+      const cards = d.cards.slice();
+      cards[i] = { ...c, shapes: list.filter((s) => s.id !== selectedShapeId), shapesTouched: true };
+      return { ...d, cards };
+    });
+    setSelectedShapeId(null);
+    notify('선택한 도형 요소를 뺐어요 — 글자 서식은 그대로예요');
+  }, [card.id, selectedShapeId, notify]);
+
+  // 선택한 도형이 있으면 Delete/Backspace 키로도 뺄 수 있다 (입력칸에서는 동작하지 않음)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (!selectedShapeId) return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+      e.preventDefault();
+      deleteSelectedShape();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedShapeId, deleteSelectedShape]);
+
   /** 미리보기에서 말풍선을 끌어 옮길 때 — %(중심) 좌표로 받는다 */
   const onStickerMove = useCallback(
     (id: string, x: number, y: number) =>
@@ -152,6 +210,7 @@ export default function App() {
     (themeId: string, force = false) => {
       const { doc: next, kept } = applyThemeDetailed(doc, themeId, force);
       setDoc(next);
+      setSelectedShapeId(null);
       const name = getTheme(themeId).name;
       notify(
         force
@@ -395,6 +454,9 @@ export default function App() {
                 onStickerMove={onStickerMove}
                 onPhotoMove={onPhotoMove}
                 onOverflow={setOverflow}
+                selectedShapeId={selectedShapeId}
+                onShapeSelect={setSelectedShapeId}
+                onShapeMove={onShapeMove}
               />
             </div>
             <div className="stage-meta">
@@ -451,7 +513,18 @@ export default function App() {
               />
             )}
             {tab === 'design' && (
-              <ThemePanel doc={doc} index={index} updateStyle={updateStyle} updateDoc={updateDoc} onApplyTheme={onApplyTheme} notify={notify} />
+              <ThemePanel
+                doc={doc}
+                index={index}
+                updateStyle={updateStyle}
+                updateDoc={updateDoc}
+                updateCard={updateCard}
+                onApplyTheme={onApplyTheme}
+                selectedShapeId={selectedShapeId}
+                onSelectShape={setSelectedShapeId}
+                onDeleteShape={deleteSelectedShape}
+                notify={notify}
+              />
             )}
             {tab === 'text' && (
               <TextPanel

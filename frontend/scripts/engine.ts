@@ -35,7 +35,10 @@ import { DEFAULT_OVERLAYS, DEFAULT_STYLE, HOOK_PRESETS, PRESETS } from '../src/d
 import { CAPTION_PRESETS, captionPreset } from '../src/design-kit/presets';
 import { LABEL_PALETTES, labelPalette } from '../src/design-kit/labels';
 import { CARD_LAYOUTS, SUB_TAG_STYLES } from '../src/cardnews/types';
-import { THEMES, getTheme } from '../src/cardnews/themes';
+import { THEMES, getTheme, styleFromTheme } from '../src/cardnews/themes';
+import { themeShapes, templateShapes, shapesToDrawables } from '../src/cardnews/shapes';
+import { applyThemeDetailed } from '../src/cardnews/doc';
+import type { Doc } from '../src/cardnews/types';
 import { captionPatch } from '../src/cardnews/captions';
 import { hookTextPatch, subtitleTextPatch } from '../src/lib/hook-presets';
 import { computeLayout } from '../src/lib/layout';
@@ -966,6 +969,69 @@ test('오뜨 카드뉴스: 테마 13 · 자막 스타일 15 · 라벨 팔레트 
   for (const s of ['lime-tag', 'dot-badge', 'burgundy-box'] as const) {
     assert.ok(SUB_TAG_STYLES.includes(s), `서브 태그 ${s}`);
   }
+});
+
+test('카드뉴스 도형 레이어: 테마 장식이 개별 선·도형으로 펼쳐지고 카드에 저장된다', () => {
+  const pixel = themeShapes('pixel', getTheme('retro').style, 1350);
+  assert.equal(pixel.length, 8, '레트로 픽셀 = 4면 테두리 + 모서리 4개');
+  for (const name of ['윗 테두리', '아래 테두리', '왼쪽 테두리', '오른쪽 테두리']) {
+    assert.ok(pixel.some((s) => s.name === name), `개별 선 ${name}`);
+  }
+  for (const s of pixel) {
+    assert.ok(s.w > 0 && s.h > 0, `${s.name} 크기`);
+    assert.ok(s.x >= 0 && s.x <= 100 && s.y >= 0 && s.y <= 100, `${s.name} 위치 %`);
+  }
+  const browser = themeShapes('browser', getTheme('taptap').style, 1350);
+  assert.ok(browser.length >= 8, '브라우저 창은 테두리·바·점·주소창으로 쪼개진다');
+  assert.ok(browser.some((s) => s.name === '브라우저 창 테두리'));
+  // 4면 외곽선 추가 템플릿은 선 4개가 따로 — 옆면 하나만 뺄 수 있다
+  const tpl = templateShapes('outline4', getTheme('taptap').style, 1350);
+  assert.equal(tpl.length, 4);
+  assert.deepEqual(tpl.map((s) => s.name), ['윗 테두리', '아래 테두리', '왼쪽 테두리', '오른쪽 테두리']);
+  // % 좌표가 실제 캔버스 픽셀 사각형으로 바뀐다
+  const draw = shapesToDrawables(pixel, 1080, 1350);
+  assert.equal(draw.rects.length, 8);
+  const top = draw.rects.find((r) => r.h > 0 && Math.abs(r.h - 12) < 0.5);
+  assert.ok(top, '픽셀 윗 테두리 두께 12px 이 캔버스 픽셀로 환산된다');
+});
+
+test('카드뉴스 테마 적용: 글자 서식(touched)과 내가 만진 도형 레이어를 지킨다', () => {
+  const baseStyle = styleFromTheme('taptap');
+  const doc: Doc = {
+    themeId: 'taptap',
+    ratio: '4:5',
+    cards: [
+      { id: 'c1', role: 'cover', title: 'A', body: 'B', style: { ...baseStyle, titleSize: 132 }, touched: ['titleSize'] },
+      {
+        id: 'c2',
+        role: 'body',
+        title: 'C',
+        body: 'D',
+        style: styleFromTheme('taptap'),
+        shapes: [{ id: 'sh_my', name: '내 사각형', kind: 'rect', x: 10, y: 10, w: 20, h: 20, fill: '#FF0000', from: 'user' }],
+        shapesTouched: true,
+      },
+    ],
+    watermark: { on: false, text: '', position: 'bottom-left', size: 26, opacity: 1, color: null },
+    pageNumber: { on: false, position: 'bottom-right', style: 'plain', size: 26 },
+    showGuides: false,
+    useBrackets: true,
+    autoLayout: false,
+  };
+  const { doc: next } = applyThemeDetailed(doc, 'retro', false);
+  assert.equal(next.themeId, 'retro');
+  // 1번 장: 내가 맞춘 제목 크기는 유지, 도형은 새 테마(레트로 픽셀 8개)로 펼쳐진다
+  assert.equal(next.cards[0].style.titleSize, 132, '직접 바꾼 글자 크기는 유지');
+  assert.equal(next.cards[0].style.titleFont, 'Galmuri11', '안 만진 글자 서체는 새 테마 것으로');
+  assert.equal(next.cards[0].shapes?.length, 8);
+  // 2번 장: 내가 만진 도형 레이어는 테마를 다시 골라도 그대로
+  assert.equal(next.cards[1].shapes?.length, 1);
+  assert.equal(next.cards[1].shapes?.[0].name, '내 사각형');
+  // 강제 초기화(force) 때만 테마 장식으로 되돌아간다
+  const forced = applyThemeDetailed(doc, 'retro', true).doc;
+  assert.equal(forced.cards[1].shapes?.length, 8);
+  assert.equal(forced.cards[1].shapesTouched, undefined);
+  assert.equal(forced.cards[0].style.titleSize, 76);
 });
 
 test('프레임 장식: 브라우저·픽셀 프레임 기본값이 꺼진 상태로 있고 비율 값을 품는다', () => {

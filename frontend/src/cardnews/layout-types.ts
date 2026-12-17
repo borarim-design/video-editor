@@ -86,6 +86,8 @@ export interface RectShape {
   grad?: RectGradient;
   stroke?: string;
   lw?: number;
+  /** 0~1 투명도. 없으면 1. */
+  opacity?: number;
 }
 
 export interface EllipseShape {
@@ -94,6 +96,9 @@ export interface EllipseShape {
   rx: number;
   ry: number;
   fill: string;
+  stroke?: string;
+  lw?: number;
+  opacity?: number;
 }
 
 /**
@@ -169,6 +174,12 @@ export interface CardLayout {
   deco: Deco;
   accent: string;
   accentText: string;
+  /** 하이라이트(`[강조]`) 박스 별도 override — 없으면 accent/accentText 를 쓴다 */
+  hlFill?: string;
+  hlText?: string;
+  hlRadius?: number;
+  /** 이 카드에 실제로 그린 도형·테두리 레이어(선택·이동용으로 레이아웃 결과에 함께 담는다) */
+  shapes?: import('./types').CardShape[];
   bg: { type: 'solid' | 'gradient'; solid: string; from: string; to: string; angle: number };
   photo: PhotoDraw | null;
   rects: RectShape[];

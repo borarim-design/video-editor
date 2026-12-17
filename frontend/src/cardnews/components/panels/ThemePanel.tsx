@@ -4,6 +4,8 @@ import { getTheme, THEMES } from '../../themes';
 import { readImageFile, preloadImage } from '../../images';
 import { PATTERN_KINDS, PATTERNS, isPatternSrc, patternBySrc, SCREEN_PATTERN_GROUPS, SCREEN_PATTERNS, screenPatternBySrc, screenPatternsOf, isScreenPatternSrc, type PatternKind, type ScreenPatternGroup } from '../../../design-kit/patterns';
 import { Section, Slider, ColorField, Segmented } from '../ui';
+import { ShapePanel } from './ShapePanel';
+import { TextElementPanel } from './TextElementPanel';
 
 type BgMode = 'theme' | 'solid' | 'gradient' | 'photo' | 'pattern' | 'screen';
 
@@ -12,16 +14,26 @@ export function ThemePanel({
   index,
   updateStyle,
   updateDoc,
+  updateCard,
   onApplyTheme,
+  selectedShapeId,
+  onSelectShape,
+  onDeleteShape,
   notify,
 }: {
   doc: Doc;
   index: number;
   updateStyle: (patch: Partial<CardStyle>) => void;
   /** 배경 패턴을 전체 장에 한 번에 — App 이 문서 단위로 처리한다 */
-  updateDoc?: (patch: Partial<Doc>) => void;
+  updateDoc: (patch: Partial<Doc>) => void;
+  /** 도형 레이어·카드 내용(도형 목록)을 바꿀 때 */
+  updateCard: (patch: Partial<Card>) => void;
   /** force = 직접 고친 글자 설정까지 버리고 테마 처음 상태로 */
   onApplyTheme: (themeId: string, force?: boolean) => void;
+  /** 캔버스/목록에서 선택한 도형·테두리 요소 id */
+  selectedShapeId: string | null;
+  onSelectShape: (id: string | null) => void;
+  onDeleteShape?: () => void;
   notify: (msg: string) => void;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -172,6 +184,19 @@ export function ThemePanel({
           </button>
         </div>
       </Section>
+
+      <ShapePanel
+        doc={doc}
+        index={index}
+        selectedShapeId={selectedShapeId}
+        onSelectShape={onSelectShape}
+        onDeleteShape={onDeleteShape}
+        updateCard={updateCard}
+        updateDoc={updateDoc}
+        notify={notify}
+      />
+
+      <TextElementPanel doc={doc} index={index} updateStyle={updateStyle} />
 
       <Section title={`${index + 1}번 장 배경`}>
         <div className="field">

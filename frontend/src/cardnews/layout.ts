@@ -11,13 +11,13 @@ import {
   type CardLayout,
   type Chip,
   type Ctx,
-  type EllipseShape,
   type RectShape,
   type StickerDraw,
   type TextBlock,
 } from './layout-types';
 import { layoutLines } from './layout-text';
 import { layoutPreset } from './layout-presets';
+import { shapesToDrawables, themeShapes } from './shapes';
 
 export * from './layout-types';
 export { measureText, clearMeasureCache } from './layout-text';
@@ -80,64 +80,6 @@ function chipX(pos: GridPos, w: number, margin: number): { x: number; align: Ali
 }
 
 /* ---------------------------------------------------------------- 장식 */
-
-function decoShapes(deco: Deco, box: Box, style: ThemeStyle, H: number): { rects: RectShape[]; ellipses: EllipseShape[] } {
-  const rects: RectShape[] = [];
-  const ellipses: EllipseShape[] = [];
-  switch (deco) {
-    case 'browser': {
-      // 창 전체는 얇은 테두리만 (라임 그라데이션이 그대로 보이도록)
-      rects.push({ x: 30, y: 30, w: CANVAS_W - 60, h: H - 60, r: 32, stroke: 'rgba(17,17,17,0.55)', lw: 3 });
-      // 상단 브라우저 바
-      rects.push({ x: 30, y: 30, w: CANVAS_W - 60, h: 56, r: 28, fill: 'rgba(252,252,250,0.96)' });
-      rects.push({ x: 30, y: 62, w: CANVAS_W - 60, h: 24, r: 0, fill: 'rgba(252,252,250,0.96)' });
-      rects.push({ x: 30, y: 86, w: CANVAS_W - 60, h: 2, r: 0, fill: 'rgba(17,17,17,0.14)' });
-      [0, 1, 2].forEach((i) => {
-        ellipses.push({ x: 76 + i * 26, y: 59, rx: 6, ry: 6, fill: i === 0 ? '#FF6058' : i === 1 ? '#FFBD2E' : '#28C840' });
-      });
-      const addW = 320;
-      const x = CANVAS_W / 2 - addW / 2;
-      rects.push({ x, y: 48, w: addW, h: 22, r: 11, fill: '#E9E9E4' });
-      break;
-    }
-    case 'pixel': {
-      rects.push({ x: 20, y: 20, w: CANVAS_W - 40, h: H - 40, r: 0, stroke: '#1A1A1A', lw: 12 });
-      const sq = 22;
-      for (const [x, y] of [
-        [20, 20],
-        [CANVAS_W - 20 - sq, 20],
-        [20, H - 20 - sq],
-        [CANVAS_W - 20 - sq, H - 20 - sq],
-      ]) {
-        rects.push({ x, y, w: sq, h: sq, r: 0, fill: '#1A1A1A' });
-      }
-      break;
-    }
-    case 'rule': {
-      rects.push({ x: box.x, y: box.y - 56, w: 72, h: 6, r: 3, fill: style.textColor });
-      rects.push({ x: box.x, y: box.y - 26, w: box.w, h: 1, r: 0, fill: 'rgba(35,38,43,0.16)' });
-      break;
-    }
-    case 'bar': {
-      rects.push({ x: box.x - 30, y: box.y, w: 8, h: box.h, r: 4, fill: style.accent });
-      rects.push({ x: box.x, y: box.y - 48, w: box.w, h: 1, r: 0, fill: 'rgba(255,255,255,0.18)' });
-      break;
-    }
-    case 'mint': {
-      // 민트 박스 테마는 장식 없이 박스·진행 바로만 구성한다.
-      break;
-    }
-    case 'blob': {
-      ellipses.push({ x: CANVAS_W - 60, y: 90, rx: 300, ry: 300, fill: 'rgba(255,204,230,0.55)' });
-      ellipses.push({ x: 40, y: H - 40, rx: 260, ry: 260, fill: 'rgba(219,254,89,0.16)' });
-      rects.push({ x: 40, y: 40, w: CANVAS_W - 80, h: H - 80, r: 8, stroke: 'rgba(74,59,59,0.18)', lw: 2 });
-      break;
-    }
-    default:
-      break;
-  }
-  return { rects, ellipses };
-}
 
 /* ---------------------------------------------------------------- 서브 태그 */
 
@@ -417,8 +359,10 @@ export function layoutCard(card: Card, doc: Doc, deco: Deco, pageIndex: number, 
   const blocks = placed.blocks;
   // 레이아웃이 사진 스티커 자리를 직접 맞춰 돌려줄 수 있다(살구언니 피드백형 — 가운데 캡처 프레임)
   const photoStickers = placed.photos ?? card.photos ?? [];
-  const { rects: decoRects, ellipses } = decoShapes(deco, box, st, H);
-  const rects: RectShape[] = [...decoRects, ...placed.rects];
+  // 도형·테두리 레이어 — 카드에 저장된 개별 요소가 있으면 그것을, 없으면 테마 장식을 펼쳐서 그린다.
+  const shapes = card.shapes ?? themeShapes(deco, st, H);
+  const { rects: shapeRects, ellipses } = shapesToDrawables(shapes, CANVAS_W, H);
+  const rects: RectShape[] = [...shapeRects, ...placed.rects];
 
   const chips: Chip[] = [...placed.chips];
   const chipMargin = deco === 'browser' ? 52 : 44;
@@ -467,6 +411,10 @@ export function layoutCard(card: Card, doc: Doc, deco: Deco, pageIndex: number, 
     deco,
     accent: st.accent,
     accentText: st.accentText,
+    hlFill: st.hlFill ?? undefined,
+    hlText: st.hlText ?? undefined,
+    hlRadius: st.hlRadius ?? 0,
+    shapes,
     bg: { type: st.bgType === 'gradient' ? 'gradient' : 'solid', solid: st.bgSolid, from: st.gradFrom, to: st.gradTo, angle: st.gradAngle },
     photo: photoSource
       ? {

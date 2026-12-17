@@ -28,7 +28,7 @@ import {
 import { BUBBLE_PALETTE, bubbleSwatch } from '../../layout';
 import { FONTS, availableWeights, nearestWeight } from '../../fonts';
 import { readImageFile } from '../../images';
-import { Section, Slider, Segmented } from '../ui';
+import { Section, Slider, Segmented, ColorField } from '../ui';
 import { BubbleThumb } from '../BubbleThumb';
 
 /** 말풍선 위치 프리셋 — 캔버스 대비 %(말풍선 중심) */
@@ -521,6 +521,14 @@ export function StickerPanel({
                   {PHOTO_FRAME_HINT[selPhoto.frame]}
                 </div>
               </div>
+              {(selPhoto.frame === 'dashed' || selPhoto.frame === 'rounded') && (
+                <ColorField
+                  label="프레임 테두리 색"
+                  testId="photo-frame-color"
+                  value={selPhoto.frameColor ?? '#FFFFFF'}
+                  onChange={(v) => patchPhoto({ frameColor: v })}
+                />
+              )}
 
               <Slider
                 label="사진 크기"

@@ -701,8 +701,13 @@ function layoutFeedback(c: Ctx): Placed {
   if (!kicker) kicker = (st.subTagText ?? '').trim();
   const desc = descLines.join('\n');
 
-  const ink = '#141414';
-  const white = '#FFFFFF';
+  // 라벨 박스 색·글자색·테두리는 요소별 커스텀 값이 있으면 그쪽을 쓴다(없으면 원래 살구언니 색)
+  const ink = st.fbWhiteText ?? '#141414';
+  const white = st.fbWhiteBox ?? '#FFFFFF';
+  const pinkFill = st.fbPinkBox ?? st.accent;
+  const pinkInk = st.fbPinkText ?? st.accentText;
+  const boxStroke = st.fbBoxBorder ? (st.fbBoxBorderColor ?? st.textColor) : undefined;
+  const boxLw = st.fbBoxBorderWidth ?? 4;
   const contentW = frame.w;
   const cx = W / 2;
   const fixed = isFixedFit(st);
@@ -764,7 +769,7 @@ function layoutFeedback(c: Ctx): Placed {
           rotate: 0,
           hollow: false,
           hlStyle: 'bold',
-          hlColor: '#FFFFFF',
+          hlColor: st.hlText ?? '#FFFFFF',
           hlWeight: 800,
           fixed,
         },
@@ -818,7 +823,15 @@ function layoutFeedback(c: Ctx): Placed {
     y += titleBlock.height + (topLabel ? gapTitleLabel : gapLabelShot);
   }
   if (topLabel) {
-    rects.push({ x: frame.x, y, w: topBoxW, h: labelH, r: 0, fill: white });
+    rects.push({
+      x: frame.x,
+      y,
+      w: topBoxW,
+      h: labelH,
+      r: 0,
+      fill: white,
+      ...(boxStroke ? { stroke: boxStroke, lw: boxLw } : {}),
+    });
     chips.push({
       text: topLabel,
       x: frame.x + labelPadX,
@@ -857,13 +870,14 @@ function layoutFeedback(c: Ctx): Placed {
             y: Math.round((centerY / H) * 1000) / 10,
             width: Math.round((pw / W) * 1000) / 1000,
             rotation: 0,
-            frame: 'rounded' as const,
+            // 사진 프레임은 사용자가 ‘말풍선·사진’ 탭에서 고른 값을 그대로 둔다(기본 둥근)
+            frame: p.frame ?? 'rounded',
           }
         : p,
     );
   } else {
     // 이미지가 없을 때 — 깔끔한 흰 카드 플레이스홀더
-    rects.push({ x: shotX, y: shotTop, w: shotW, h: shotH, r: shotR, fill: white });
+    rects.push({ x: shotX, y: shotTop, w: shotW, h: shotH, r: shotR, fill: '#FFFFFF' });
     const inset = D(22);
     rects.push({
       x: shotX + inset,
@@ -899,7 +913,15 @@ function layoutFeedback(c: Ctx): Placed {
   if (pinkLabel) {
     const pinkTop = shotBottom - pinkOverlap;
     const pinkX = frame.x + frame.w - pinkBoxW;
-    rects.push({ x: pinkX, y: pinkTop, w: pinkBoxW, h: labelH, r: 0, fill: st.accent });
+    rects.push({
+      x: pinkX,
+      y: pinkTop,
+      w: pinkBoxW,
+      h: labelH,
+      r: 0,
+      fill: pinkFill,
+      ...(boxStroke ? { stroke: boxStroke, lw: boxLw } : {}),
+    });
     chips.push({
       text: pinkLabel,
       x: pinkX + pinkBoxW / 2,
@@ -907,7 +929,7 @@ function layoutFeedback(c: Ctx): Placed {
       size: labelSize,
       weight: 800,
       family: st.bodyFont,
-      color: st.accentText,
+      color: pinkInk,
       align: 'center',
     });
     y = pinkTop + labelH;

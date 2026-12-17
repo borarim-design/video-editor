@@ -2,6 +2,8 @@ import type { Card, CardStyle, Doc } from './types';
 import { DEFAULT_LAYOUT } from './types';
 import { getTheme, styleFromTheme } from './themes';
 import { generateCards, SAMPLE_TEXT } from './autogen';
+import { RATIO_H } from './layout-types';
+import { newShapeId, themeShapes } from './shapes';
 
 const STORAGE_KEY = 'cardnews-studio:v1';
 
@@ -19,7 +21,14 @@ export function cloneStyle(s: CardStyle): CardStyle {
   return { ...s, photo: s.photo ? { ...s.photo } : null };
 }
 
-/** 편집 중인 장과 같은 템플릿(레이아웃·폰트·크기·색·배경·어둡기)의 새 장 */
+/** 도형 레이어 깊은 복사 — 새 카드에서는 요소 id 를 새로 발급한다 */
+function cloneShapesFresh(card: Card) {
+  return card.shapes
+    ? card.shapes.map((s) => ({ ...s, id: newShapeId() }))
+    : undefined;
+}
+
+/** 편집 중인 장과 같은 템플릿(레이아웃·폰트·크기·색·배경·어둡기·도형)의 새 장 */
 export function blankCardLike(card: Card, role: Card['role'] = 'body'): Card {
   return {
     id: uid(),
@@ -27,6 +36,8 @@ export function blankCardLike(card: Card, role: Card['role'] = 'body'): Card {
     title: '',
     body: '',
     style: cloneStyle(card.style),
+    shapes: cloneShapesFresh(card),
+    shapesTouched: card.shapesTouched,
     touched: card.touched ? [...card.touched] : undefined,
   };
 }
@@ -42,6 +53,8 @@ export function duplicateCard(card: Card): Card {
     title: card.title,
     body: card.body,
     style: cloneStyle(card.style),
+    shapes: cloneShapesFresh(card),
+    shapesTouched: card.shapesTouched,
     stickers: (card.stickers ?? []).map((s) => ({ ...s, id: sid('s') })),
     photos: (card.photos ?? []).map((p) => ({ ...p, id: sid('p') })),
     touched: card.touched ? [...card.touched] : undefined,
@@ -89,6 +102,8 @@ export function applyTheme(doc: Doc, themeId: string, force = false): Doc {
 
 export function applyThemeDetailed(doc: Doc, themeId: string, force = false): ThemeApplyResult {
   const fresh = styleFromTheme(themeId);
+  const active = getTheme(themeId);
+  const H = RATIO_H[doc.ratio];
   let kept = 0;
   const cards = doc.cards.map((c) => {
     const style: CardStyle = { ...fresh };
@@ -101,16 +116,22 @@ export function applyThemeDetailed(doc: Doc, themeId: string, force = false): Th
         kept += 1;
       }
     }
+    const nextStyle: CardStyle = {
+      ...style,
+      layout: c.style.layout ?? DEFAULT_LAYOUT,
+      photo: c.style.photo,
+      // 사진 배경 위에 테마 배경색을 덮어쓰지 않는다
+      bgType: c.style.photo ? 'photo' : style.bgType,
+    };
+    // 도형·테두리 레이어 — 사용자가 직접 만진 카드(shapesTouched)는 빼고 새 테마 장식으로 펼친다.
+    const keepShapes = !force && !!c.shapesTouched && c.shapes !== undefined;
+    const shapes = keepShapes ? c.shapes : themeShapes(active.deco, nextStyle, H);
     return {
       ...c,
-      style: {
-        ...style,
-        layout: c.style.layout ?? DEFAULT_LAYOUT,
-        photo: c.style.photo,
-        // 사진 배경 위에 테마 배경색을 덮어쓰지 않는다
-        bgType: c.style.photo ? 'photo' : style.bgType,
-      },
+      style: nextStyle,
+      shapes,
       // 처음 상태로 되돌리면 ‘내가 만진 항목’ 기록도 함께 지운다
+      shapesTouched: force ? undefined : c.shapesTouched,
       touched: force ? undefined : c.touched,
     };
   });

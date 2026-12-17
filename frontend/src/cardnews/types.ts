@@ -316,6 +316,26 @@ export interface CardStyle {
   textOffsetY?: number;
   /** 회전한 흰 원형 이모지 데코 — 오뜨 도쿄·잘산템의 ✈️ · 🛍️. 없으면 안 그린다. */
   emojiDeco?: EmojiDeco | null;
+  /** 하이라이트(`[강조]`) 박스 채우기 색 override — 없으면 테마 accent. */
+  hlFill?: string | null;
+  /** 하이라이트 글자색 override — 없으면 테마 accentText. */
+  hlText?: string | null;
+  /** 하이라이트 박스 모서리 둥글기(px @1080). 없으면 0 = 각진 네모. */
+  hlRadius?: number;
+  /** 살구언니 다크 피드백 레이아웃 — 흰 네모 라벨 박스 배경색 override (없으면 #FFFFFF) */
+  fbWhiteBox?: string | null;
+  /** 살구언니 다크 피드백 — 흰 네모 라벨 박스 글자색 override (없으면 #141414) */
+  fbWhiteText?: string | null;
+  /** 살구언니 다크 피드백 — 핑크 네모 라벨 박스 배경색 override (없으면 accent) */
+  fbPinkBox?: string | null;
+  /** 살구언니 다크 피드백 — 핑크 네모 라벨 박스 글자색 override (없으면 accentText) */
+  fbPinkText?: string | null;
+  /** 살구언니 다크 피드백 — 라벨 박스 테두리 표시. 없으면 false. */
+  fbBoxBorder?: boolean;
+  /** 살구언니 다크 피드백 — 라벨 박스 테두리 색 override (없으면 textColor) */
+  fbBoxBorderColor?: string | null;
+  /** 살구언니 다크 피드백 — 라벨 박스 테두리 두께(px @1080). 없으면 4. */
+  fbBoxBorderWidth?: number;
 }
 
 /**
@@ -373,6 +393,8 @@ export interface CardPhoto {
   width: number;
   rotation: number;
   frame: PhotoStickerFrame;
+  /** 프레임 테두리 색 — 없으면 #FFFFFF */
+  frameColor?: string;
   /** 0~90 (어둡게 %). 없으면 0 — 옛 저장본 호환. */
   dim?: number;
 }
@@ -382,6 +404,40 @@ export interface CardWidgets {
   viewfinder: boolean;
   dateCard: boolean;
   placeCard: boolean;
+}
+
+export type ShapeKind = 'rect' | 'ellipse';
+
+/**
+ * 카드 위에 얹는 개별 도형·테두리 요소(파워포인트 도형처럼 선택·이동·삭제·추가).
+ * 좌표·크기는 캔버스 대비 %라서 비율(4:5·1:1·9:16)을 바꿔도 같은 자리에 남는다.
+ * 선은 얇은 사각형(fill + 작은 h/w)으로 표현한다.
+ */
+export interface CardShape {
+  id: string;
+  /** 요소 목록에 보이는 이름 — 사용자가 바꿀 수 있다. */
+  name: string;
+  kind: ShapeKind;
+  /** 왼쪽 위 x — 캔버스 폭 대비 % */
+  x: number;
+  /** 왼쪽 위 y — 캔버스 높이 대비 % */
+  y: number;
+  /** 너비 — 캔버스 폭 대비 % */
+  w: number;
+  /** 높이 — 캔버스 높이 대비 % */
+  h: number;
+  /** 모서리 둥글기(px @1080 폭). 없으면 0. */
+  r?: number;
+  /** 채우기 색. null/undefined 면 채우지 않는다. */
+  fill?: string | null;
+  /** 테두리 색. null/undefined 면 테두리 없음. */
+  stroke?: string | null;
+  /** 테두리 두께(px @1080 폭). 없으면 3. */
+  strokeWidth?: number;
+  /** 0~1 투명도. 없으면 1. */
+  opacity?: number;
+  /** 테마 장식에서 만들어진 요소인지 구분용 (표시용) */
+  from?: 'theme' | 'user';
 }
 
 export interface Card {
@@ -394,6 +450,13 @@ export interface Card {
   stickers?: BubbleSticker[];
   /** 카드 위에 얹는 사진 스티커(PiP) — 없으면 없음 */
   photos?: CardPhoto[];
+  /**
+   * 개별 도형·테두리 레이어. undefined 면 테마의 deco 장식을 그대로 펼쳐서 그린다.
+   * 한 번이라도 요소를 고치면(이동·삭제·추가) 이 배열이 카드에 저장된다.
+   */
+  shapes?: CardShape[];
+  /** 사용자가 이 카드의 도형 레이어를 직접 만졌는지 — 테마를 다시 골라도 덮어쓰지 않는다 */
+  shapesTouched?: boolean;
   /**
    * 사용자가 직접 만진 스타일 항목 이름들(`CardStyle` 의 키).
    * 테마를 다시 골라도 이 항목은 테마가 덮어쓰지 않는다 — 테마는 초안용.

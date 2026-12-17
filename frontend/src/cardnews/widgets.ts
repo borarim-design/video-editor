@@ -70,7 +70,7 @@ export function photoStickersFrom(photos: CardPhoto[]): ImageSticker[] {
     width: Math.max(PHOTO_WIDTH_MIN, Math.min(PHOTO_WIDTH_MAX, p.width)),
     rotation: Math.max(-PHOTO_ROTATION_MAX, Math.min(PHOTO_ROTATION_MAX, p.rotation ?? 0)),
     frame: p.frame ?? 'polaroid',
-    frameColor: '#FFFFFF',
+    frameColor: p.frameColor || '#FFFFFF',
     opacity: 1,
     dim: Math.max(0, Math.min(90, p.dim ?? 0)),
     start: null,

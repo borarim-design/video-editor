@@ -31,6 +31,7 @@ function roundRectPath(ctx: Ctx, x: number, y: number, w: number, h: number, r: 
 
 function fillRectShape(ctx: Ctx, s: RectShape) {
   ctx.save();
+  if (s.opacity !== undefined) ctx.globalAlpha = Math.max(0, Math.min(1, s.opacity));
   roundRectPath(ctx, s.x, s.y, s.w, s.h, s.r);
   if (s.grad) {
     const theta = (s.grad.angle * Math.PI) / 180;
@@ -155,7 +156,7 @@ function drawBackground(ctx: Ctx, lay: CardLayout) {
   }
 }
 
-function drawBlock(ctx: Ctx, block: TextBlock, accent: string, accentText: string) {
+function drawBlock(ctx: Ctx, block: TextBlock, accent: string, accentText: string, hlRadius = 0) {
   const font = cssFont(block.family, block.weight, block.size);
   // `hlStyle: 'bold'` — 강조 구간을 박스 없이 더 굵은 글씨로 그린다(살구언니 피드백형).
   const boldHl = block.hlStyle === 'bold';
@@ -186,8 +187,16 @@ function drawBlock(ctx: Ctx, block: TextBlock, accent: string, accentText: strin
         ctx.save();
         ctx.fillStyle = accent;
         const rTop = baseline - hlAscent - hlPadY;
-        // 연속된 [강조] 구간 전체를 하나의 직사각형으로 — 단어·글자마다 쪼개지 않는다
-        ctx.fillRect(block.x + run.x - hlPadX, rTop, run.w + hlPadX * 2, hlBoxH);
+        // 연속된 [강조] 구간 전체를 하나의 직사각형으로 — 단어·글자마다 쪼개지지 않는다
+        const bx = block.x + run.x - hlPadX;
+        const bw = run.w + hlPadX * 2;
+        if (hlRadius > 0) {
+          // 둥근 모서리 하이라이트 박스
+          roundRectPath(ctx, bx, rTop, bw, hlBoxH, Math.min(hlRadius, hlBoxH / 2));
+          ctx.fill();
+        } else {
+          ctx.fillRect(bx, rTop, bw, hlBoxH);
+        }
         ctx.restore();
       }
       const runFont = run.hl ? hlFont : font;
@@ -291,7 +300,7 @@ function drawChip(ctx: Ctx, chip: Chip) {
   ctx.restore();
 }
 
-function drawSticker(ctx: Ctx, s: StickerDraw, accent: string, accentText: string) {
+function drawSticker(ctx: Ctx, s: StickerDraw, accent: string, accentText: string, hlRadius = 0) {
   ctx.save();
   if (s.rotate) {
     ctx.translate(s.cx, s.cy);
@@ -299,7 +308,7 @@ function drawSticker(ctx: Ctx, s: StickerDraw, accent: string, accentText: strin
     ctx.translate(-s.cx, -s.cy);
   }
   drawBubbleShape(ctx, s.bubble);
-  drawBlock(ctx, s.text, accent, accentText);
+  drawBlock(ctx, s.text, accent, accentText, hlRadius);
   ctx.restore();
 }
 
@@ -311,10 +320,18 @@ export function drawLayout(ctx: Ctx, lay: CardLayout, scale = 1) {
 
   for (const e of lay.ellipses) {
     ctx.save();
-    ctx.fillStyle = e.fill;
+    if (e.opacity !== undefined) ctx.globalAlpha = Math.max(0, Math.min(1, e.opacity));
     ctx.beginPath();
     ctx.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (e.fill) {
+      ctx.fillStyle = e.fill;
+      ctx.fill();
+    }
+    if (e.stroke) {
+      ctx.strokeStyle = e.stroke;
+      ctx.lineWidth = e.lw ?? 3;
+      ctx.stroke();
+    }
     ctx.restore();
   }
   // 사진 스티커(PiP) — 배경·장식 위, 글자 아래.
@@ -338,7 +355,11 @@ export function drawLayout(ctx: Ctx, lay: CardLayout, scale = 1) {
     });
   }
   for (const b of lay.bubbles) drawBubbleShape(ctx, b);
-  for (const b of lay.blocks) drawBlock(ctx, b, lay.accent, lay.accentText);
+  // 하이라이트 박스 색·글자색은 개별 override 가 있으면 그쪽을 쓴다(테마 accent 는 다른 장식도 함께 씀)
+  const hlFill = lay.hlFill ?? lay.accent;
+  const hlText = lay.hlText ?? lay.accentText;
+  const hlRadius = lay.hlRadius ?? 0;
+  for (const b of lay.blocks) drawBlock(ctx, b, hlFill, hlText, hlRadius);
   for (const c of lay.chips) drawChip(ctx, c);
   // 감성 위젯 — 글자 위에 사진 앱 오버레이처럼 얹는다
   const overlays = overlaysFor(lay.widgets ?? undefined);
@@ -346,7 +367,7 @@ export function drawLayout(ctx: Ctx, lay: CardLayout, scale = 1) {
   // 하단 진행 바 — 민트 박스 테마에서 장이 넘어간 만큼 채운다
   if (lay.progress) drawProgressBar(ctx, lay.progress, lay.w, lay.h);
   // 말풍선 스티커는 맨 위 — 붙인 스티커처럼 글자·장식을 덮는다
-  for (const s of lay.stickers ?? []) drawSticker(ctx, s, lay.accent, lay.accentText);
+  for (const s of lay.stickers ?? []) drawSticker(ctx, s, hlFill, hlText, hlRadius);
   ctx.restore();
 }
 
