@@ -402,6 +402,19 @@ const DEFS: FontDef[] = [
     defaultWeight: 'regular',
     files: { regular: 'neujo-regular.woff2', bold: 'neujo-bold.woff2' },
   },
+  // ------------------------------------------ 초록우산 만세 (2026-12-19)
+  // 초록우산 어린이재단 × 윤디자인그룹의 무료 손글씨체. 눈누 공식 웹폰트 배포본
+  // (jsDelivr CDN)을 수정 없이 그대로 넣었다. 라이선스는 LICENSE.md 참고.
+  {
+    id: 'manseh',
+    family: 'YoonChildfundkoreaManSeh',
+    name: '초록우산 만세',
+    category: '손글씨',
+    description: '초록우산 어린이재단 × 윤디자인의 힘찬 손글씨. 아이 같은 에너지의 포인트 문구에',
+    sample: '초록우산 만세',
+    defaultWeight: 'regular',
+    files: { regular: 'manseh-regular.woff2' },
+  },
 ];
 
 const weightOrder = (w: string) => (w === 'regular' ? 0 : 1);

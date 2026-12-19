@@ -77,3 +77,12 @@
 > 온글잎 밑미는 nicetomeetme.kr 에서는 회원 가입 후에만 받을 수 있어,
 > 눈누에 올라온 같은 배포본(`Ownglyph_meetme-Rg.woff2`)을 받아 썼다.
 
+
+## 초록우산 만세 (2026-12-19 추가)
+
+| 파일 | 폰트 | 라이선스 | 받은 곳 |
+| --- | --- | --- | --- |
+| `manseh-regular.woff2` | Yoon 초록우산어린이 만세 / YoonChildfundkoreaManSeh (초록우산 어린이재단 × (주)윤디자인그룹) | 무료 배포 — 개인·기업·상업 이용, 인쇄·출판·영상 자막·웹·모바일·임베딩 모두 가능. 임의 수정·편집·개작 금지(배포 형태 그대로 사용), 유료 판매 및 대가를 받는 복사·배포 금지 | 공식 안내 https://www.sandollcloud.com/free-font/21061/Yoon-Childfundkorea-ManSeh · 눈누 웹폰트 배포본 https://cdn.jsdelivr.net/gh/projectnoonnu/2408@1.0/YoonChildfundkoreaManSeh.woff2 |
+
+- 지적재산권은 초록우산 어린이재단과 (주)윤디자인그룹 공동 소유이며, 사용 시 서체 가이드라인을 따른다.
+- 눈누가 배포하는 woff2 파일을 변형 없이 받아 파일 이름만 바꿔 넣었다(2026-12-19, 576,044 bytes).
