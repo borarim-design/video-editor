@@ -402,9 +402,29 @@ const DEFS: FontDef[] = [
     defaultWeight: 'regular',
     files: { regular: 'neujo-regular.woff2', bold: 'neujo-bold.woff2' },
   },
-  // ------------------------------------------ 초록우산 만세 (2026-12-19)
+  // ------------------------------------------ 윤초록우산어린이 삼둥이 3종 (2026-12-19)
   // 초록우산 어린이재단 × 윤디자인그룹의 무료 손글씨체. 눈누 공식 웹폰트 배포본
   // (jsDelivr CDN)을 수정 없이 그대로 넣었다. 라이선스는 LICENSE.md 참고.
+  {
+    id: 'daehan',
+    family: 'YoonChildfundkoreaDaeHan',
+    name: '윤초록우산어린이 대한',
+    category: '손글씨',
+    description: '삼둥이 대한이의 신중하고 의젓한 손글씨. 차분한 자막에',
+    sample: '대한민국 만세',
+    defaultWeight: 'regular',
+    files: { regular: 'daehan-regular.woff2' },
+  },
+  {
+    id: 'minguk',
+    family: 'YoonChildfundkoreaMinGuk',
+    name: '윤초록우산어린이 민국',
+    category: '손글씨',
+    description: '삼둥이 민국이의 또박또박한 손글씨. 일상 브이로그 자막에',
+    sample: '대한민국 만세',
+    defaultWeight: 'regular',
+    files: { regular: 'minguk-regular.woff2' },
+  },
   {
     id: 'manseh',
     family: 'YoonChildfundkoreaManSeh',
